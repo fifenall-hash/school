@@ -1,5 +1,5 @@
 /**
- * 새싹학교 1-1 — PWA 간편 설치 및 오프라인 Service Worker 매니저
+ * 새싹학교 1-1 — PWA 간편 설치, 전체화면 모드, 오프라인 Service Worker 매니저
  */
 
 export class PWAManager {
@@ -10,6 +10,8 @@ export class PWAManager {
     this.isAndroid = /Android/i.test(navigator.userAgent);
     this.isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
     this.swReady = false;
+    this.userExitedFullscreen = false;
+    this._wasApiFullscreen = false;
     this.onStateChange = onStateChange || (() => {});
     this.onToast = onToast || (() => {});
 
@@ -18,11 +20,109 @@ export class PWAManager {
 
   _detectStandalone() {
     return (
-      window.matchMedia('(display-mode: standalone)').matches ||
       window.matchMedia('(display-mode: fullscreen)').matches ||
+      window.matchMedia('(display-mode: standalone)').matches ||
       window.matchMedia('(display-mode: minimal-ui)').matches ||
       window.navigator.standalone === true
     );
+  }
+
+  isDisplayModeFullscreen() {
+    return window.matchMedia('(display-mode: fullscreen)').matches;
+  }
+
+  isFullscreenSupported() {
+    const el = document.documentElement;
+    return Boolean(
+      document.fullscreenEnabled !== false &&
+        (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)
+    );
+  }
+
+  isFullscreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.msFullscreenElement ||
+        this.isDisplayModeFullscreen()
+    );
+  }
+
+  async enterFullscreen({ silent = false } = {}) {
+    if (this.isFullscreenActive() || !this.isFullscreenSupported()) return true;
+    const el = document.documentElement;
+    try {
+      if (el.requestFullscreen) {
+        try {
+          await el.requestFullscreen({ navigationUI: 'hide' });
+        } catch {
+          await el.requestFullscreen();
+        }
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      } else if (el.msRequestFullscreen) {
+        el.msRequestFullscreen();
+      }
+      this.userExitedFullscreen = false;
+      this.onStateChange(this.getState());
+      return true;
+    } catch {
+      if (!silent) {
+        this.onToast('💡 이 브라우저에서는 전체화면 전환이 제한되어 있어요.');
+      }
+      return false;
+    }
+  }
+
+  async exitFullscreen() {
+    this.userExitedFullscreen = true;
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else if (document.msFullscreenElement && document.msExitFullscreen) {
+        document.msExitFullscreen();
+      }
+    } catch {
+      // ignore
+    }
+    this.onStateChange(this.getState());
+  }
+
+  async toggleFullscreen() {
+    if (document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement) {
+      await this.exitFullscreen();
+      this.onToast('🗗 전체화면 모드를 해제했어요.');
+      return false;
+    }
+    if (this.isDisplayModeFullscreen()) {
+      this.onToast('🖥️ 이미 전체화면 앱 모드로 실행 중이에요!');
+      return true;
+    }
+    const ok = await this.enterFullscreen();
+    if (ok) this.onToast('🖥️ 전체화면 모드로 전환했어요!');
+    return ok;
+  }
+
+  _bindAutoFullscreen() {
+    if (!this.isFullscreenSupported() || this.isDisplayModeFullscreen()) return;
+
+    const cleanup = () => {
+      window.removeEventListener('click', handleFirstGesture, true);
+      window.removeEventListener('keydown', handleFirstGesture, true);
+    };
+
+    const handleFirstGesture = (e) => {
+      cleanup();
+      // Don't hijack an explicit click on the fullscreen toggle button itself
+      if (e.target?.closest?.('#btnToggleFullscreen')) return;
+      if (this.userExitedFullscreen || this.isFullscreenActive()) return;
+      this.enterFullscreen({ silent: true });
+    };
+
+    window.addEventListener('click', handleFirstGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', handleFirstGesture, { capture: true, passive: true });
   }
 
   _init() {
@@ -47,6 +147,21 @@ export class PWAManager {
         this.onStateChange(this.getState());
       });
     }
+
+    const onFsChange = () => {
+      const nowApiFs = Boolean(
+        document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement
+      );
+      if (this._wasApiFullscreen && !nowApiFs) {
+        this.userExitedFullscreen = true;
+      }
+      this._wasApiFullscreen = nowApiFs;
+      this.onStateChange(this.getState());
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+
+    this._bindAutoFullscreen();
 
     const canRegisterSW =
       'serviceWorker' in navigator &&
@@ -93,6 +208,9 @@ export class PWAManager {
       isAndroid: this.isAndroid,
       isSafari: this.isSafari,
       swReady: this.swReady,
+      isFullscreen: this.isFullscreenActive(),
+      canFullscreen: this.isFullscreenSupported(),
+      isDisplayFullscreen: this.isDisplayModeFullscreen(),
     };
   }
 

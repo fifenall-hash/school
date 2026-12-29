@@ -192,6 +192,11 @@ class SchoolApp {
       this.showToast(on ? '🔊 효과음을 켰어요!' : '🔇 효과음을 껐어요.');
     });
 
+    document.getElementById('btnToggleFullscreen')?.addEventListener('click', () => {
+      sound.playTap();
+      this.pwa.toggleFullscreen();
+    });
+
     const handleInstallClick = async () => {
       sound.playTap();
       const res = await this.pwa.triggerInstall();
@@ -246,8 +251,20 @@ class SchoolApp {
   _updateInstallUI(pwaState) {
     const headerBtn = document.getElementById('btnHeaderInstall');
     const headerLabel = document.getElementById('headerInstallLabel');
+    const fsBtn = document.getElementById('btnToggleFullscreen');
     const banner = document.getElementById('installBanner');
     const bannerDesc = document.getElementById('installBannerDesc');
+
+    if (fsBtn) {
+      if (!pwaState.canFullscreen && !pwaState.isDisplayFullscreen) {
+        fsBtn.classList.add('hidden');
+      } else {
+        fsBtn.classList.remove('hidden');
+        fsBtn.textContent = pwaState.isFullscreen ? '🗗' : '⛶';
+        fsBtn.setAttribute('aria-pressed', String(!!pwaState.isFullscreen));
+        fsBtn.title = pwaState.isFullscreen ? '전체화면 해제하기' : '전체화면으로 보기';
+      }
+    }
 
     if (headerBtn && headerLabel) {
       if (pwaState.isInstalled) {
