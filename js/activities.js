@@ -3,7 +3,7 @@
  * 지원 문항 타입 (단원 학습 & 60일 시간표 공통):
  *  - choice          : 4지선다 시각 퀴즈
  *  - hangul-combine  : 국어 글자 조합 문항 (초기 빈 상태, 글자 완성 후 즉시 초기화)
- *  - hangul-write    : 국어 따라 쓰기 문항 (검정 연필, 획 굵기 자동 일치, 80% 이상 채움)
+ *  - hangul-write    : 국어 따라 쓰기 문항 (검정 연필, 획 굵기 자동 일치, 70% 이상 채움 + 빈 영역 초과 시 초기화)
  *  - coding-maze     : 코딩 길찾기 퍼즐 1문항 (4×4 / 5×5 / 6×6)
  *  - drawing-trace   : 새싹 도화지 도안 1문항 (50% 채움, 지우개 점선 보호, 보통 굵기, 도장 없음)
  *  - xylophone-song  : 무지개 실로폰 1곡 연주 (6곡 로테이션 + 미리듣기)
@@ -399,7 +399,7 @@ function renderVisual(v) {
 }
 
 /* ============================================================================
- * Vector Template Drawer + Pixel-Mask Helpers (80% Write & 50% Draw)
+ * Vector Template Drawer + Pixel-Mask Helpers (70% Write & 50% Draw)
  * ========================================================================== */
 function strokeVectorShapes(ctx, shapes) {
   for (const s of shapes || []) {
@@ -871,12 +871,12 @@ export function renderQuizActivity(
     renderCombine();
   }
 
-  /* --- 3) Interactive Hangul Writing Question (Black ink, matched stroke width, >=80% coverage) --- */
+  /* --- 3) Interactive Hangul Writing Question (Black ink, matched stroke width, >=70% coverage & inside>=outside) --- */
   function mountWriteQuestion(bodyEl, feedbackEl, q) {
     const sample = q.char;
     const W = 600;
     const H = 340;
-    const TARGET_PCT = 80;
+    const TARGET_PCT = 70;
     const fontSize = sample.length >= 3 ? 132 : sample.length === 2 ? 172 : 226;
     const fontSpec = `800 ${fontSize}px "Malgun Gothic", "Nanum Gothic", "Apple SD Gothic Neo", sans-serif`;
     const fallbackWidth = sample.length >= 3 ? 18 : sample.length === 2 ? 24 : 31;
@@ -920,7 +920,17 @@ export function renderQuizActivity(
     mCtx.fillStyle = '#000000';
     mCtx.fillText(sample, W / 2, H / 2 + 8);
 
-    const guidePixels = extractMaskIndices(mCtx, W, H, 90);
+    // Build fast guide-pixel lookup map to compare painted inside area vs painted empty/outside area
+    const maskData = mCtx.getImageData(0, 0, W, H).data;
+    const totalPixels = W * H;
+    const isGuidePixel = new Uint8Array(totalPixels);
+    let totalGuidePixels = 0;
+    for (let px = 0; px < totalPixels; px++) {
+      if (maskData[px * 4 + 3] >= 90) {
+        isGuidePixel[px] = 1;
+        totalGuidePixels += 1;
+      }
+    }
     const pencilWidth = measureGuideStrokeWidth(mCtx, W, H, fallbackWidth);
 
     const inkCanvas = document.createElement('canvas');
@@ -964,8 +974,43 @@ export function renderQuizActivity(
       if (!force && now - lastCheckTs < 110) return;
       lastCheckTs = now;
 
-      coveragePct = measureCoveragePercent(iCtx, W, H, guidePixels, 80);
+      const inkData = iCtx.getImageData(0, 0, W, H).data;
+      let insideInk = 0;
+      let outsideInk = 0;
+      for (let px = 0; px < totalPixels; px++) {
+        if (inkData[px * 4 + 3] >= 80) {
+          if (isGuidePixel[px]) insideInk += 1;
+          else outsideInk += 1;
+        }
+      }
+
+      coveragePct = totalGuidePixels > 0 ? Math.round((insideInk / totalGuidePixels) * 100) : 100;
+
+      // If 70%+ filled BUT outside (blank) painted area > inside (guide) painted area -> auto-clear & retry!
+      if (coveragePct >= TARGET_PCT && outsideInk > insideInk) {
+        drawing = false;
+        hadWrongThisQ = true;
+        iCtx.clearRect(0, 0, W, H);
+        compositeCanvas();
+        coveragePct = 0;
+        covFill.style.width = '0%';
+        covFill.classList.remove('is-ready');
+        covLabel.innerHTML = `연필 채우기: <strong>0%</strong> (${TARGET_PCT}% 이상 채우면 완료 버튼이 열려요!)`;
+        finishBtn.disabled = true;
+        finishBtn.textContent = `⭐ 다 썼어요! (0% / ${TARGET_PCT}%)`;
+
+        sound.playWrong();
+        feedbackEl.className = 'feedback-box is-retry';
+        feedbackEl.innerHTML = `<div class="fb-text">💡 반투명 글자 바깥의 빈 곳에 더 많이 칠해져서 칠판을 깨끗이 지웠어요! 글자 모양을 따라 천천히 다시 써 볼까요?</div>`;
+        sound.speak('반투명 글자 바깥의 빈 곳에 더 많이 칠해졌어요. 글자 모양을 따라 천천히 다시 써 볼까요?', { force: true });
+        return;
+      }
+
       const ready = coveragePct >= TARGET_PCT;
+      if (ready && feedbackEl.classList.contains('is-retry')) {
+        feedbackEl.className = 'feedback-box hidden';
+        feedbackEl.innerHTML = '';
+      }
       covFill.style.width = `${Math.min(100, Math.round((coveragePct / TARGET_PCT) * 100))}%`;
       covFill.classList.toggle('is-ready', ready);
       covLabel.innerHTML = ready
@@ -1196,7 +1241,7 @@ export function renderQuizActivity(
     const ERASER_BRUSH = 24;
     const TARGET_PCT = 50;
 
-    let activeCrayon = '#ef4444';
+    let activeCrayon = '#1e293b';
     let coveragePct = 0;
     const history = [];
 
@@ -1230,7 +1275,6 @@ export function renderQuizActivity(
       <div class="board-btns" style="justify-content:center; margin-top:12px;">
         <button type="button" class="btn-secondary" id="btnUndoDraw">↩️ 되돌리기</button>
         <button type="button" class="btn-secondary" id="btnClearDraw">🧹 도화지 비우기</button>
-        <button type="button" class="btn-secondary" id="btnSaveDraw">💾 그림 저장하기</button>
         <button type="button" class="btn-primary" id="btnDoneDraw" disabled>🎨 작품 완성! (0% / ${TARGET_PCT}%)</button>
       </div>
     `;
@@ -1286,6 +1330,10 @@ export function renderQuizActivity(
 
       coveragePct = measureCoveragePercent(uCtx, W, H, templatePixels, 60);
       const ready = coveragePct >= TARGET_PCT;
+      if (ready && feedbackEl.classList.contains('is-retry')) {
+        feedbackEl.className = 'feedback-box hidden';
+        feedbackEl.innerHTML = '';
+      }
       covFill.style.width = `${Math.min(100, Math.round((coveragePct / TARGET_PCT) * 100))}%`;
       covFill.classList.toggle('is-ready', ready);
       covLabel.innerHTML = ready
@@ -1394,14 +1442,6 @@ export function renderQuizActivity(
       uCtx.clearRect(0, 0, W, H);
       composite();
       updateCoverage(true);
-    });
-
-    bodyEl.querySelector('#btnSaveDraw').addEventListener('click', () => {
-      sound.playCorrect();
-      const link = document.createElement('a');
-      link.download = `새싹학교-${tpl.title}.png`;
-      link.href = displayCanvas.toDataURL('image/png');
-      link.click();
     });
 
     doneBtn.addEventListener('click', () => {
