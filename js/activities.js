@@ -507,6 +507,8 @@ export function renderQuizActivity(
     onBack,
     onNextDay,
     onOpenRoadmap,
+    onDismissSchool,
+    onExploreMore,
     completedDaysCount = 0,
     totalCourseDays = 60,
   }
@@ -1525,6 +1527,7 @@ export function renderQuizActivity(
     );
     onComplete({ unitId: unit.id, dayNumber: unit.dayNumber, stars, sticker: unit.sticker });
 
+    const isAttendance = !!(isSchoolDay && unit.isAttendanceSession);
     const isGraduated = isSchoolDay && (unit.dayNumber === totalCourseDays || completedDaysCount + 1 >= totalCourseDays);
 
     container.innerHTML = `
@@ -1561,27 +1564,34 @@ export function renderQuizActivity(
         }
         <div class="summary-actions">
           ${
-            isSchoolDay && unit.dayNumber < totalCourseDays && onNextDay
-              ? `<button type="button" class="btn-primary" id="btnGoNextDay">🏫 다음 날 (${unit.dayNumber + 1}일차) 바로 하기 ➡️</button>`
+            isAttendance
+              ? `<button type="button" class="btn-dismiss-school" id="btnDismissSchool">🏠 하교하기 (앱 종료)</button>
+                 <button type="button" class="btn-secondary" id="btnExploreMore">🔍 학교 더 둘러보기</button>`
+              : isSchoolDay
+              ? `<button type="button" class="btn-primary" id="btnSummaryRoadmap">📅 60일 시간표 보기</button>
+                 <button type="button" class="btn-secondary" id="btnDoneUnit">📚 홈으로 돌아가기</button>`
               : `<button type="button" class="btn-primary" id="btnMoreRound">
-                  ${!isSchoolDay && remaining > 0 ? `✨ 새 문항 ${Math.min(ROUND_SIZE, remaining)}개 더 풀기` : '🔄 한 번 더 도전하기'}
-                </button>`
+                  ${remaining > 0 ? `✨ 새 문항 ${Math.min(ROUND_SIZE, remaining)}개 더 풀기` : '🔄 한 번 더 도전하기'}
+                </button>
+                ${
+                  hasGenerator
+                    ? `<button type="button" class="btn-secondary" id="btnInfMore">♾️ 무한 랜덤 연습</button>`
+                    : ''
+                }
+                <button type="button" class="btn-secondary" id="btnDoneUnit">📚 목록으로 돌아가기</button>`
           }
-          ${
-            isSchoolDay && onOpenRoadmap
-              ? `<button type="button" class="btn-secondary" id="btnSummaryRoadmap">📅 60일 시간표 보기</button>`
-              : ''
-          }
-          ${
-            hasGenerator
-              ? `<button type="button" class="btn-secondary" id="btnInfMore">♾️ 무한 랜덤 연습</button>`
-              : ''
-          }
-          <button type="button" class="btn-secondary" id="btnDoneUnit">📚 목록으로 돌아가기</button>
         </div>
       </div>
     `;
 
+    container.querySelector('#btnDismissSchool')?.addEventListener('click', () => {
+      sound.playTap();
+      onDismissSchool?.();
+    });
+    container.querySelector('#btnExploreMore')?.addEventListener('click', () => {
+      sound.playTap();
+      onExploreMore?.();
+    });
     container.querySelector('#btnGoNextDay')?.addEventListener('click', () => {
       sound.playTap();
       onNextDay(unit.dayNumber + 1);
@@ -1601,7 +1611,7 @@ export function renderQuizActivity(
       pickInfiniteRound();
       renderQuestion();
     });
-    container.querySelector('#btnDoneUnit').addEventListener('click', () => {
+    container.querySelector('#btnDoneUnit')?.addEventListener('click', () => {
       sound.playTap();
       onBack();
     });

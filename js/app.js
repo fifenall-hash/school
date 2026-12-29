@@ -1,6 +1,8 @@
 /**
  * 새싹학교 1-1 — 메인 앱 컨트롤러
- * 1학기 12주 60일 전 과목 완성 학교 시간표 + 8개 교과 자유 학습 + 840문항 정복 동기화
+ * - 오늘 미등교 시: 학교 일러스트 + 진도 상황 + '등교하기' 첫 화면 (어린이 등교 애니메이션)
+ * - 하루 치 15활동 완료 시: '하교하기 (앱 종료)'(어린이 하교 애니메이션 후 종료) / '학교 더 둘러보기'(기존 홈, 등교 버튼 없음)
+ * - 하루 1회 등교 진도 제한: 완료 후 재접속 시 기존 앱 첫 화면 바로 표시
  */
 
 import { SUBJECTS, ALL_STICKERS, findSubject, findUnit, buildDailyMission, getTotalQuestionCount } from './curriculum.js';
@@ -17,6 +19,7 @@ import {
   renderXylophone,
   renderRichIcon,
 } from './activities.js';
+import { renderSchoolSceneSvg } from './schoolScene.js';
 import { sound } from './sound.js';
 import { PWAManager } from './pwa.js';
 
@@ -38,11 +41,13 @@ class SchoolApp {
     this.toastTimer = null;
 
     this.state = {
-      view: 'home', // 'home' | 'subject' | 'activity' | 'stickers' | 'roadmap'
+      view: 'gate', // 'gate' | 'transition' | 'closed' | 'home' | 'subject' | 'activity' | 'stickers' | 'roadmap'
       subjectId: null,
       unitId: null,
       dailyUnit: null,
       roadmapFilter: 'all',
+      transitionMode: null,
+      transitionText: '',
     };
 
     this.progress = this._loadProgress();
@@ -72,11 +77,19 @@ class SchoolApp {
         starsByUnit: parsed.starsByUnit || {},
         solvedByUnit: parsed.solvedByUnit || {},
         completedSchoolDays: validDays,
+        lastAttendanceDate: typeof parsed.lastAttendanceDate === 'string' ? parsed.lastAttendanceDate : null,
         stickers: Array.isArray(parsed.stickers) ? parsed.stickers : [],
         dailyCompletedDates: Array.isArray(parsed.dailyCompletedDates) ? parsed.dailyCompletedDates : [],
       };
     } catch {
-      return { starsByUnit: {}, solvedByUnit: {}, completedSchoolDays: [], stickers: [], dailyCompletedDates: [] };
+      return {
+        starsByUnit: {},
+        solvedByUnit: {},
+        completedSchoolDays: [],
+        lastAttendanceDate: null,
+        stickers: [],
+        dailyCompletedDates: [],
+      };
     }
   }
 
@@ -112,6 +125,14 @@ class SchoolApp {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
+  isTodayAttended() {
+    return this.progress.lastAttendanceDate === this._todayKey();
+  }
+
+  canAttendToday() {
+    return !this.isTodayAttended() && this.progress.completedSchoolDays.length < TOTAL_DAYS;
+  }
+
   _updateStatsHeader() {
     if (this.totalStarsEl) {
       this.totalStarsEl.textContent = String(this._getTotalStars());
@@ -134,7 +155,8 @@ class SchoolApp {
     document.getElementById('btnHomeBrand')?.addEventListener('click', () => {
       sound.stopSpeak();
       sound.playTap();
-      this.navigateHome();
+      if (this.canAttendToday()) this.navigateGate();
+      else this.navigateHome();
     });
 
     document.getElementById('btnStickersNav')?.addEventListener('click', () => {
@@ -208,12 +230,13 @@ class SchoolApp {
           starsByUnit: {},
           solvedByUnit: {},
           completedSchoolDays: [],
+          lastAttendanceDate: null,
           stickers: [],
           dailyCompletedDates: [],
         };
         this._saveProgress();
         this.showToast('🔄 학습 기록을 초기화했어요!');
-        this.render();
+        this.navigateGate();
       }
     });
 
@@ -315,8 +338,12 @@ class SchoolApp {
   _handleInitialHash() {
     const hash = location.hash || '';
     if (hash === '#daily') {
-      const nextDay = getNextSchoolDay(this.progress.completedSchoolDays);
-      this.startSchoolDay(nextDay);
+      if (this.canAttendToday()) {
+        const nextDay = getNextSchoolDay(this.progress.completedSchoolDays);
+        this.playEnterSchoolAndStart(nextDay);
+      } else {
+        this.navigateHome();
+      }
       return;
     }
     if (hash === '#roadmap') {
@@ -330,7 +357,21 @@ class SchoolApp {
         return;
       }
     }
-    this.navigateHome();
+
+    // Core rule:
+    // - If today's attendance has NOT been completed yet (and < 60 days): show Gate landing screen ('등교하기')
+    // - If today's attendance IS already completed (reopened same day) or graduated: show existing Home immediately!
+    if (this.canAttendToday()) {
+      this.navigateGate();
+    } else {
+      this.navigateHome();
+    }
+  }
+
+  navigateGate() {
+    this.state = { ...this.state, view: 'gate', subjectId: null, unitId: null, dailyUnit: null };
+    this.render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   navigateHome() {
@@ -364,8 +405,59 @@ class SchoolApp {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  startSchoolDay(dayNumber) {
+  playEnterSchoolAndStart(dayNumber) {
+    const plan = getDayPlanMeta(dayNumber);
+    this.state = {
+      ...this.state,
+      view: 'transition',
+      transitionMode: 'enter',
+      transitionText: `🔔 띵동댕동! ${plan.week}주차 ${plan.dayInWeek}일차 (${plan.dayNumber}일째) 신나게 등교해요!`,
+    };
+    this.render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    sound.playSchoolBell();
+    sound.speak(`띵동댕동! ${plan.week}주차 ${plan.dayInWeek}일차, 오늘도 신나게 등교해요!`, { force: true });
+
+    setTimeout(() => {
+      if (this.state.view === 'transition' && this.state.transitionMode === 'enter') {
+        this.startSchoolDay(dayNumber, { isAttendanceSession: true });
+      }
+    }, 2200);
+  }
+
+  playExitSchoolAndClose() {
+    this.state = {
+      ...this.state,
+      view: 'transition',
+      transitionMode: 'exit',
+      transitionText: '👋 오늘 공부 참 잘했어요! 조심히 하교하고 내일 또 만나요!',
+    };
+    this.render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    sound.playDismissalBell();
+    sound.speak('오늘 공부 정말 잘했어요! 조심히 하교하고 내일 또 만나요!', { force: true });
+
+    setTimeout(() => {
+      if (this.state.view !== 'transition' || this.state.transitionMode !== 'exit') return;
+      // Attempt to close PWA standalone window / script-opened app window
+      try {
+        window.close();
+      } catch {
+        // ignore browser restriction
+      }
+      // If the browser tab remains open (standard browser security), show peaceful closed-app screen
+      setTimeout(() => {
+        if (!document.hidden) {
+          this.state = { ...this.state, view: 'closed', transitionMode: null };
+          this.render();
+        }
+      }, 260);
+    }, 2400);
+  }
+
+  startSchoolDay(dayNumber, { isAttendanceSession = false } = {}) {
     const dayMission = buildSchoolDayMission(dayNumber);
+    dayMission.isAttendanceSession = isAttendanceSession;
     this.state = {
       ...this.state,
       view: 'activity',
@@ -421,9 +513,14 @@ class SchoolApp {
       this.progress.stickers.push(sticker.id);
     }
     if (typeof dayNumber === 'number' && dayNumber >= 1 && dayNumber <= TOTAL_DAYS) {
-      if (!this.progress.completedSchoolDays.includes(dayNumber)) {
+      const wasAlreadyDone = this.progress.completedSchoolDays.includes(dayNumber);
+      if (!wasAlreadyDone) {
         this.progress.completedSchoolDays.push(dayNumber);
         this.progress.completedSchoolDays.sort((a, b) => a - b);
+      }
+      // Lock today's attendance once today's attendance session completes (1 progress per day)
+      if (this.state.dailyUnit?.isAttendanceSession) {
+        this.progress.lastAttendanceDate = this._todayKey();
       }
       if (this.progress.completedSchoolDays.length >= TOTAL_DAYS && !this.progress.stickers.includes('st-graduate')) {
         this.progress.stickers.push('st-graduate');
@@ -442,7 +539,12 @@ class SchoolApp {
   }
 
   render() {
-    sound.stopSpeak();
+    if (this.state.view !== 'transition') {
+      sound.stopSpeak();
+    }
+    if (this.state.view === 'gate') return this._renderGate();
+    if (this.state.view === 'transition') return this._renderTransition();
+    if (this.state.view === 'closed') return this._renderClosed();
     if (this.state.view === 'home') return this._renderHome();
     if (this.state.view === 'subject') return this._renderSubject();
     if (this.state.view === 'activity') return this._renderActivity();
@@ -450,48 +552,144 @@ class SchoolApp {
     if (this.state.view === 'roadmap') return this._renderRoadmap();
   }
 
-  _renderHome() {
+  /* ==========================================================================
+   * First Screen (Before Today's Attendance): School Scene + Progress + 등교하기
+   * ======================================================================== */
+  _renderGate() {
     const totalQuestions = getTotalQuestionCount();
     const solvedQuestions = this._getTotalSolvedQuestions();
     const doneDays = this.progress.completedSchoolDays.length;
     const nextDayNum = getNextSchoolDay(this.progress.completedSchoolDays);
     const todayPlan = getDayPlanMeta(nextDayNum);
     const semesterPct = Math.round((doneDays / TOTAL_DAYS) * 100);
+
+    this.mainEl.innerHTML = `
+      <section class="gate-card">
+        <div class="gate-badge-row">
+          <span class="mini-pill is-inf">🌱 2022 개정 초등학교 1학년 1학기 · ${TOTAL_WEEKS}주 ${TOTAL_DAYS}일 코스</span>
+          <span class="mini-pill">오늘 차례: ${todayPlan.month} ${todayPlan.week}주차 ${todayPlan.dayInWeek}일차 (${todayPlan.dayNumber}/${TOTAL_DAYS}일)</span>
+        </div>
+
+        <h1 class="gate-title">안녕, 멋진 1학년! 새싹초등학교에 등교할까요?</h1>
+
+        ${renderSchoolSceneSvg('idle')}
+
+        <!-- Progress Status Card -->
+        <div class="gate-progress-box">
+          <div class="gate-progress-head">
+            <strong>📊 지금까지의 진도 상황</strong>
+            <span><strong>${doneDays} / ${TOTAL_DAYS}일</strong> 등교 완료 (${semesterPct}%) · 정복한 문항 <strong>${solvedQuestions} / ${totalQuestions}</strong></span>
+          </div>
+          <div class="progress-bar" style="margin:8px 0 10px;">
+            <div class="progress-fill ${semesterPct > 0 ? 'is-ready' : ''}" style="width:${semesterPct}%"></div>
+          </div>
+          <div class="gate-today-preview">
+            <span class="gate-preview-label">오늘 배울 전 과목 (${todayPlan.totalQuestions}활동):</span>
+            <div class="gate-preview-pills">
+              ${todayPlan.periods
+                .map(
+                  (p) =>
+                    `<span class="gate-mini-chip">${renderRichIcon(p.subjectIcon)} ${escapeHtml(p.subjectTitle)} ${p.period === 8 ? '1곡' : `${p.count}`}</span>`
+                )
+                .join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="gate-cta-wrap">
+          <button type="button" class="btn-attend-big" id="btnAttendSchool">
+            🎒 등교하기
+          </button>
+          <p class="gate-hint">하루에 한 번 등교해서 전 과목을 골고루 끝낼 수 있어요!</p>
+        </div>
+      </section>
+    `;
+
+    this.mainEl.querySelector('#btnAttendSchool').addEventListener('click', () => {
+      this.playEnterSchoolAndStart(nextDayNum);
+    });
+  }
+
+  /* ==========================================================================
+   * Enter / Exit Animated Transition Stage
+   * ======================================================================== */
+  _renderTransition() {
+    const mode = this.state.transitionMode || 'enter';
+    this.mainEl.innerHTML = `
+      <section class="gate-card transition-card">
+        <div class="transition-banner is-${mode}">${escapeHtml(this.state.transitionText)}</div>
+        ${renderSchoolSceneSvg(mode)}
+        <p class="gate-hint" style="margin-top:14px;">
+          ${mode === 'enter' ? '어린이들이 교실로 들어가고 있어요... 잠시 후 수업이 시작됩니다!' : '어린이들이 즐겁게 하교하고 있어요... 잠시 후 앱이 종료됩니다!'}
+        </p>
+      </section>
+    `;
+  }
+
+  /* ==========================================================================
+   * Graceful App Closed Screen (fallback when browser tab blocks window.close)
+   * ======================================================================== */
+  _renderClosed() {
+    const doneDays = this.progress.completedSchoolDays.length;
+    this.mainEl.innerHTML = `
+      <section class="gate-card closed-card">
+        <div class="mini-pill">🌙 오늘 하교 완료 (${doneDays} / ${TOTAL_DAYS}일 달성)</div>
+        <h1 class="gate-title">오늘 하루 정말 수고했어요!</h1>
+        ${renderSchoolSceneSvg('closed')}
+        <p class="closed-desc">
+          하교가 완료되었습니다. 이제 브라우저 창이나 앱을 닫고 푹 쉬세요.<br/>
+          내일 아침에 다시 만나 즐겁게 등교해요! 👋
+        </p>
+        <div class="summary-actions" style="margin-top:14px;">
+          <button type="button" class="btn-secondary" id="btnReenterHome">🔍 학교 더 둘러보기</button>
+        </div>
+      </section>
+    `;
+
+    this.mainEl.querySelector('#btnReenterHome').addEventListener('click', () => {
+      sound.playTap();
+      this.navigateHome();
+    });
+  }
+
+  /* ==========================================================================
+   * Existing App Home Screen (NO '등교하기' button — shown via '학교 더 둘러보기' or reopen)
+   * ======================================================================== */
+  _renderHome() {
+    const totalQuestions = getTotalQuestionCount();
+    const solvedQuestions = this._getTotalSolvedQuestions();
+    const doneDays = this.progress.completedSchoolDays.length;
+    const semesterPct = Math.round((doneDays / TOTAL_DAYS) * 100);
     const allDaysDone = doneDays >= TOTAL_DAYS;
 
     this.mainEl.innerHTML = `
-      <!-- 60-Day All-Subject School Timetable Hero -->
       <section class="hero-card">
         <div class="hero-left">
           <div class="hero-pill">
-            🏫 1학기 ${TOTAL_WEEKS}주 ${TOTAL_DAYS}일 완성 코스 · ${todayPlan.month} ${todayPlan.week}주차 ${todayPlan.dayInWeek}일차 (${todayPlan.dayNumber}/${TOTAL_DAYS}일)
+            ${
+              allDaysDone
+                ? `🎓 초등학교 1학년 1학기 ${TOTAL_DAYS}일 전 과정 수료 완료!`
+                : `✅ 오늘의 등교 수업을 마쳤어요! · ${doneDays}/${TOTAL_DAYS}일 완료 (${semesterPct}%)`
+            }
           </div>
-          <h1>${allDaysDone ? '🎓 축하해요! 1학년 1학기 60일 완주!' : `오늘의 학교 시간표: ${escapeHtml(todayPlan.weekTitle)}`}</h1>
+          <h1>${allDaysDone ? '축하해요! 1학년 1학기 60일 완주!' : '오늘도 참 잘했어요! 학교를 더 둘러볼까요?'}</h1>
           <p class="hero-desc">
-            매일 전 과목(국어 4 · 수학 2 · 학교 1 · 사람들 2 · 우리나라 1 · 탐험 1 · 코딩 1 · 음악 1곡 · 도화지 1 · 놀이퀴즈 1)을 골고루 배우며 60일 만에 1학기 ${totalQuestions}문항을 완벽히 끝내요!
+            ${
+              allDaysDone
+                ? '모든 60일 수업을 마쳤어요! 아래 8개 교과서에서 원하는 단원을 자유롭게 복습해 보세요.'
+                : '오늘의 등교 진도는 완료되었어요. 내일 다시 등교할 수 있고, 지금은 아래 8개 교과서를 자유롭게 복습하거나 체험해 볼 수 있어요!'
+            }
           </p>
 
-          <div class="today-timetable">
-            ${todayPlan.periods
-              .map(
-                (p) => `
-              <div class="tt-slot">
-                <span class="tt-subj">${renderRichIcon(p.subjectIcon)} ${escapeHtml(p.subjectTitle)}</span>
-                <span class="tt-cnt">${p.period === 8 ? '1곡' : `${p.count}`}</span>
-              </div>`
-              )
-              .join('')}
-          </div>
-
           <div class="hero-actions">
-            <button type="button" class="btn-hero-primary" id="btnStartTodaySchool">
-              🏫 ${allDaysDone ? '60일차 다시 등교하기' : `${todayPlan.week}주차 ${todayPlan.dayInWeek}일차 등교하기 (${todayPlan.totalQuestions}활동)`}
-            </button>
-            <button type="button" class="btn-hero-secondary" id="btnOpenRoadmap">
-              📅 60일 시간표 (${doneDays}/${TOTAL_DAYS}일)
+            <button type="button" class="btn-hero-primary" id="btnOpenRoadmap">
+              📅 60일 시간표 보기 (${doneDays}/${TOTAL_DAYS}일)
             </button>
             <button type="button" class="btn-hero-secondary" id="btnOpenStickersHero">
-              🏅 스티커 (${this.progress.stickers.length}/${ALL_STICKERS.length})
+              🏅 칭찬 스티커 도감 (${this.progress.stickers.length}/${ALL_STICKERS.length})
+            </button>
+            <button type="button" class="btn-hero-secondary" id="btnHomeDismiss">
+              🏠 하교하기 (앱 종료)
             </button>
           </div>
         </div>
@@ -547,11 +745,6 @@ class SchoolApp {
       </section>
     `;
 
-    this.mainEl.querySelector('#btnStartTodaySchool').addEventListener('click', () => {
-      sound.playTap();
-      this.startSchoolDay(nextDayNum);
-    });
-
     this.mainEl.querySelector('#btnOpenRoadmap').addEventListener('click', () => {
       sound.playTap();
       this.navigateRoadmap();
@@ -560,6 +753,10 @@ class SchoolApp {
     this.mainEl.querySelector('#btnOpenStickersHero').addEventListener('click', () => {
       sound.playTap();
       this.navigateStickers();
+    });
+
+    this.mainEl.querySelector('#btnHomeDismiss').addEventListener('click', () => {
+      this.playExitSchoolAndClose();
     });
 
     this.mainEl.querySelector('#btnQuickRandom').addEventListener('click', () => {
@@ -581,6 +778,7 @@ class SchoolApp {
     const nextDay = getNextSchoolDay(this.progress.completedSchoolDays);
     const doneCount = doneSet.size;
     const pct = Math.round((doneCount / TOTAL_DAYS) * 100);
+    const attendedToday = this.isTodayAttended();
 
     const filter = this.state.roadmapFilter || 'all';
     const filteredWeeks = roadmap.filter((w) => {
@@ -595,7 +793,11 @@ class SchoolApp {
     this.mainEl.innerHTML = `
       <div class="subpage-nav">
         <button type="button" class="btn-back" id="btnRoadmapBack">⬅️ 홈으로</button>
-        <button type="button" class="btn-primary" id="btnRoadmapContinue">🏫 ${nextDay}일차 이어서 등교하기</button>
+        ${
+          !attendedToday && doneCount < TOTAL_DAYS
+            ? `<button type="button" class="btn-primary" id="btnRoadmapAttend">🎒 ${nextDay}일차 등교하기</button>`
+            : `<span class="mini-pill is-inf">✅ 오늘 등교 완료 · 완료한 날은 언제든 복습할 수 있어요!</span>`
+        }
       </div>
 
       <section class="subject-banner" style="--card-accent:#0ea5e9; --card-soft:#f0f9ff; --card-border:#7dd3fc;">
@@ -603,7 +805,7 @@ class SchoolApp {
         <div style="flex:1;">
           <div class="mini-pill">1학년 1학기 12주 60일 전 과목 완성 로드맵</div>
           <h1>60일 학교 시간표 (${doneCount} / ${TOTAL_DAYS}일 · ${pct}%)</h1>
-          <p>매일 국어4 · 수학2 · 학교1 · 사람들2 · 우리나라1 · 탐험1 · 코딩1 · 음악1곡 · 도화지1 · 놀이퀴즈1 (총 15활동)</p>
+          <p>하루에 한 번 등교로 진도를 나가며, 완료한 날(✅)은 언제든 다시 눌러 복습할 수 있어요!</p>
           <div class="progress-bar" style="margin:10px 0 0;"><div class="progress-fill" style="width:${pct}%"></div></div>
         </div>
       </section>
@@ -648,14 +850,15 @@ class SchoolApp {
                   ${w.days
                     .map((d) => {
                       const isDone = doneSet.has(d.dayNumber);
-                      const isNext = d.dayNumber === nextDay && !isDone;
+                      const isTodayNext = d.dayNumber === nextDay && !isDone && !attendedToday;
+                      const isLocked = !isDone && !isTodayNext;
                       return `
-                        <button type="button" class="day-pill ${isDone ? 'is-done' : ''} ${isNext ? 'is-next' : ''}" data-day="${d.dayNumber}">
+                        <button type="button" class="day-pill ${isDone ? 'is-done' : ''} ${isTodayNext ? 'is-next' : ''} ${isLocked ? 'is-locked-day' : ''}" data-day="${d.dayNumber}" data-locked="${isLocked ? '1' : '0'}">
                           <div class="day-pill-top">
-                            <span>${isDone ? '✅' : isNext ? '📍' : '📘'}</span>
+                            <span>${isDone ? '✅' : isTodayNext ? '📍' : '🔒'}</span>
                             <strong>${d.dayInWeek}일차</strong>
                           </div>
-                          <div class="day-pill-sub">${d.dayNumber}일째 · ${escapeHtml(d.songName.replace(/^[^\s]+\s*/, ''))}</div>
+                          <div class="day-pill-sub">${d.dayNumber}일째 · ${isDone ? '복습 가능' : isTodayNext ? '오늘 등교' : '예정'}</div>
                         </button>`;
                     })
                     .join('')}
@@ -668,12 +871,12 @@ class SchoolApp {
 
     this.mainEl.querySelector('#btnRoadmapBack').addEventListener('click', () => {
       sound.playTap();
-      this.navigateHome();
+      if (this.canAttendToday()) this.navigateGate();
+      else this.navigateHome();
     });
 
-    this.mainEl.querySelector('#btnRoadmapContinue').addEventListener('click', () => {
-      sound.playTap();
-      this.startSchoolDay(nextDay);
+    this.mainEl.querySelector('#btnRoadmapAttend')?.addEventListener('click', () => {
+      this.playEnterSchoolAndStart(nextDay);
     });
 
     this.mainEl.querySelectorAll('[data-rfilter]').forEach((btn) => {
@@ -686,8 +889,23 @@ class SchoolApp {
 
     this.mainEl.querySelectorAll('[data-day]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const dayNum = Number(btn.dataset.day);
+        const lockedDay = btn.dataset.locked === '1';
+        if (lockedDay) {
+          sound.playWrong();
+          this.showToast(
+            attendedToday
+              ? '✅ 오늘의 등교 진도는 이미 마쳤어요! 내일 다시 등교해 주세요 😊'
+              : `📍 먼저 ${nextDay}일차부터 순서대로 등교해 주세요!`
+          );
+          return;
+        }
         sound.playTap();
-        this.startSchoolDay(Number(btn.dataset.day));
+        if (doneSet.has(dayNum)) {
+          this.startSchoolDay(dayNum, { isAttendanceSession: false });
+        } else {
+          this.playEnterSchoolAndStart(dayNum);
+        }
       });
     });
   }
@@ -775,7 +993,7 @@ class SchoolApp {
     this.mainEl.innerHTML = `
       <div class="subpage-nav">
         <button type="button" class="btn-back" id="btnBackFromActivity">
-          ⬅️ ${subject ? `${escapeHtml(subject.title)} 단원으로` : unit.isSchoolDay ? '시간표/홈으로' : '홈으로'}
+          ⬅️ ${subject ? `${escapeHtml(subject.title)} 단원으로` : unit.isAttendanceSession ? '등교 화면으로' : '홈으로'}
         </button>
         <div class="activity-crumb">${escapeHtml(unit.curriculumTag)} · <strong>${escapeHtml(unit.title)}</strong></div>
       </div>
@@ -785,6 +1003,7 @@ class SchoolApp {
     const goBack = () => {
       sound.stopSpeak();
       if (subject) this.navigateSubject(subject.id);
+      else if (this.canAttendToday()) this.navigateGate();
       else this.navigateHome();
     };
 
@@ -803,8 +1022,9 @@ class SchoolApp {
       onSolveQuestion: (uid, qIdx) => this._recordSolvedQuestion(uid, qIdx),
       onComplete: (result) => this._recordCompletion(result),
       onBack: goBack,
-      onNextDay: (nextD) => this.startSchoolDay(nextD),
       onOpenRoadmap: () => this.navigateRoadmap(),
+      onDismissSchool: () => this.playExitSchoolAndClose(),
+      onExploreMore: () => this.navigateHome(),
     };
 
     if (unit.mode === 'quiz') renderQuizActivity(mount, commonProps);
@@ -815,7 +1035,7 @@ class SchoolApp {
     const owned = new Set(this.progress.stickers);
     this.mainEl.innerHTML = `
       <div class="subpage-nav">
-        <button type="button" class="btn-back" id="btnBackStickers">⬅️ 홈으로</button>
+        <button type="button" class="btn-back" id="btnBackStickers">⬅️ 돌아가기</button>
       </div>
 
       <section class="subject-banner" style="--card-accent:#f59e0b; --card-soft:#fffbeb; --card-border:#fde68a;">
@@ -842,7 +1062,8 @@ class SchoolApp {
 
     this.mainEl.querySelector('#btnBackStickers').addEventListener('click', () => {
       sound.playTap();
-      this.navigateHome();
+      if (this.canAttendToday()) this.navigateGate();
+      else this.navigateHome();
     });
   }
 }

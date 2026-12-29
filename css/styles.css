@@ -2154,6 +2154,347 @@ button {
   }
 }
 
+/* ============================================================================
+ * School Gate Landing, Enter/Exit Children Animation & Dismissal UI
+ * ========================================================================== */
+.gate-card {
+  background: var(--surface);
+  border: 2.5px solid #bae6fd;
+  border-radius: 28px;
+  padding: 16px 20px 20px;
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+
+.gate-badge-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.gate-title {
+  margin: 0 0 12px;
+  font-size: clamp(1.25rem, 3vw, 1.62rem);
+  font-weight: 900;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.school-scene-stage {
+  max-width: 610px;
+  margin: 0 auto;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(14, 165, 233, 0.16);
+  border: 3px solid #e0f2fe;
+}
+
+.school-scene-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Clouds & Sun ambient motion */
+.cloud-a {
+  animation: cloudDrift 18s ease-in-out infinite alternate;
+}
+
+.cloud-b {
+  animation: cloudDrift 22s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes cloudDrift {
+  0% { transform: translateX(-14px); }
+  100% { transform: translateX(18px); }
+}
+
+.scene-sun {
+  transform-origin: center;
+  animation: sunGlow 3.2s ease-in-out infinite;
+}
+
+@keyframes sunGlow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.86; }
+}
+
+/* School Doors Open Animation */
+.school-door {
+  transition: transform 0.6s ease;
+}
+
+.school-scene-stage.is-enter .door-left,
+.school-scene-stage.is-exit .door-left {
+  animation: doorLeftOpen 2s ease forwards;
+}
+
+.school-scene-stage.is-enter .door-right,
+.school-scene-stage.is-exit .door-right {
+  animation: doorRightOpen 2s ease forwards;
+}
+
+@keyframes doorLeftOpen {
+  0% { transform: translateX(0); }
+  20%, 85% { transform: translateX(-22px); }
+  100% { transform: translateX(-22px); }
+}
+
+@keyframes doorRightOpen {
+  0% { transform: translateX(0); }
+  20%, 85% { transform: translateX(22px); }
+  100% { transform: translateX(22px); }
+}
+
+/* Idle Kid Positions at Front Gate */
+.school-scene-stage.is-idle .kid-1 {
+  transform: translate(328px, 372px) scale(1);
+}
+
+.school-scene-stage.is-idle .kid-2 {
+  transform: translate(400px, 378px) scale(1.04);
+}
+
+.school-scene-stage.is-idle .kid-3 {
+  transform: translate(472px, 372px) scale(1);
+}
+
+.school-scene-stage.is-idle .kid-bob {
+  animation: kidIdleBob 1.3s ease-in-out infinite;
+}
+
+.school-scene-stage.is-idle .kid-2 .kid-bob {
+  animation-delay: 0.2s;
+}
+
+.school-scene-stage.is-idle .kid-3 .kid-bob {
+  animation-delay: 0.4s;
+}
+
+@keyframes kidIdleBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* Enter School Animation: Kids walk happily INTO the open school doors! */
+.school-scene-stage.is-enter .kid-1 {
+  animation: kid1Enter 2s cubic-bezier(0.35, 0.05, 0.35, 1) forwards;
+}
+
+.school-scene-stage.is-enter .kid-2 {
+  animation: kid2Enter 1.9s cubic-bezier(0.35, 0.05, 0.35, 1) 0.1s forwards;
+}
+
+.school-scene-stage.is-enter .kid-3 {
+  animation: kid3Enter 2.05s cubic-bezier(0.35, 0.05, 0.35, 1) 0.05s forwards;
+}
+
+@keyframes kid1Enter {
+  0% { transform: translate(328px, 372px) scale(1); opacity: 1; }
+  75% { transform: translate(386px, 276px) scale(0.56); opacity: 1; }
+  100% { transform: translate(394px, 260px) scale(0.45); opacity: 0; }
+}
+
+@keyframes kid2Enter {
+  0% { transform: translate(400px, 378px) scale(1.04); opacity: 1; }
+  75% { transform: translate(400px, 274px) scale(0.54); opacity: 1; }
+  100% { transform: translate(400px, 258px) scale(0.42); opacity: 0; }
+}
+
+@keyframes kid3Enter {
+  0% { transform: translate(472px, 372px) scale(1); opacity: 1; }
+  75% { transform: translate(414px, 276px) scale(0.56); opacity: 1; }
+  100% { transform: translate(406px, 260px) scale(0.45); opacity: 0; }
+}
+
+/* Exit School Animation: Kids walk joyfully OUT of the school doors toward home! */
+.school-scene-stage.is-exit .kid-1 {
+  animation: kid1Exit 2.2s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+
+.school-scene-stage.is-exit .kid-2 {
+  animation: kid2Exit 2.15s cubic-bezier(0.25, 0.1, 0.25, 1) 0.08s forwards;
+}
+
+.school-scene-stage.is-exit .kid-3 {
+  animation: kid3Exit 2.25s cubic-bezier(0.25, 0.1, 0.25, 1) 0.14s forwards;
+}
+
+@keyframes kid1Exit {
+  0% { transform: translate(392px, 260px) scale(0.45); opacity: 0; }
+  20% { transform: translate(386px, 278px) scale(0.58); opacity: 1; }
+  100% { transform: translate(300px, 386px) scale(1.08); opacity: 1; }
+}
+
+@keyframes kid2Exit {
+  0% { transform: translate(400px, 258px) scale(0.44); opacity: 0; }
+  20% { transform: translate(400px, 276px) scale(0.56); opacity: 1; }
+  100% { transform: translate(400px, 392px) scale(1.12); opacity: 1; }
+}
+
+@keyframes kid3Exit {
+  0% { transform: translate(408px, 260px) scale(0.45); opacity: 0; }
+  20% { transform: translate(414px, 278px) scale(0.58); opacity: 1; }
+  100% { transform: translate(500px, 386px) scale(1.08); opacity: 1; }
+}
+
+.school-scene-stage.is-enter .kid-bob,
+.school-scene-stage.is-exit .kid-bob {
+  animation: kidWalkHop 0.28s ease-in-out infinite;
+}
+
+@keyframes kidWalkHop {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-10px) rotate(3deg); }
+}
+
+.scene-sparkles {
+  animation: sparkleFloat 1.4s ease-in-out infinite;
+}
+
+@keyframes sparkleFloat {
+  0%, 100% { transform: translateY(0); opacity: 0.9; }
+  50% { transform: translateY(-12px); opacity: 1; }
+}
+
+/* Gate Progress Card & Big Attend CTA */
+.gate-progress-box {
+  max-width: 720px;
+  margin: 12px auto 0;
+  background: #f8fafc;
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 16px;
+  text-align: left;
+}
+
+.gate-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.94rem;
+}
+
+.gate-today-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gate-preview-label {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.gate-preview-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gate-mini-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.gate-cta-wrap {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-attend-big {
+  background: linear-gradient(135deg, #0ea5e9 0%, #10b981 100%);
+  color: #ffffff;
+  font-size: 1.32rem;
+  font-weight: 900;
+  padding: 16px 46px;
+  border-radius: 999px;
+  box-shadow: 0 7px 0 #0284c7, 0 14px 28px rgba(14, 165, 233, 0.32);
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.btn-attend-big:hover {
+  filter: brightness(1.05);
+}
+
+.btn-attend-big:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #0284c7;
+}
+
+.gate-hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.transition-banner {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.transition-banner.is-enter {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 2px solid #7dd3fc;
+}
+
+.transition-banner.is-exit {
+  background: #ffedd5;
+  color: #9a3412;
+  border: 2px solid #fdba74;
+}
+
+.btn-dismiss-school {
+  background: linear-gradient(135deg, #f97316, #ef4444);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.98rem;
+  padding: 12px 22px;
+  border-radius: 14px;
+  box-shadow: 0 4px 0 #c2410c;
+}
+
+.btn-dismiss-school:active {
+  transform: translateY(2px);
+}
+
+.closed-desc {
+  margin: 16px auto 0;
+  max-width: 520px;
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.98rem;
+  line-height: 1.65;
+}
+
+.day-pill.is-locked-day {
+  opacity: 0.56;
+  background: #f1f5f9;
+  border-style: dashed;
+}
+
 /* Responsive */
 @media (max-width: 720px) {
   .hero-card {

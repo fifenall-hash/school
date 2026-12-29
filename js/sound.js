@@ -106,6 +106,28 @@ class SoundEngine {
     });
   }
 
+  playSchoolBell() {
+    // Classic Korean elementary school chime: 미-도-레-솔 (E5-C5-D5-G4)
+    const chime = [
+      { f: 659.25, t: 0.0, d: 0.34 },
+      { f: 523.25, t: 0.32, d: 0.34 },
+      { f: 587.33, t: 0.64, d: 0.34 },
+      { f: 392.0, t: 0.96, d: 0.52 },
+    ];
+    chime.forEach((n) => this.playTone(n.f, n.d, 'triangle', 0.2, n.t));
+  }
+
+  playDismissalBell() {
+    // Warm afternoon dismissal chime: 솔-레-미-도 (G4-D5-E5-C5)
+    const chime = [
+      { f: 392.0, t: 0.0, d: 0.32 },
+      { f: 587.33, t: 0.3, d: 0.32 },
+      { f: 659.25, t: 0.6, d: 0.32 },
+      { f: 523.25, t: 0.92, d: 0.55 },
+    ];
+    chime.forEach((n) => this.playTone(n.f, n.d, 'sine', 0.2, n.t));
+  }
+
   playXylophone(freq) {
     const ctx = this._ensureCtx();
     if (!ctx) return;
