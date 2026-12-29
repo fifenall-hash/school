@@ -2030,6 +2030,76 @@ button {
   }
 }
 
+/* Unified Word Slots, Empty Combiner Tiles & Coverage Meter */
+.word-slots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.word-slot {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 2.5px dashed #cbd5e1;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: #94a3b8;
+}
+
+.word-slot.is-next {
+  border-style: solid;
+  border-color: #f97316;
+  background: #fff7ed;
+  color: #ea580c;
+}
+
+.word-slot.is-filled {
+  border-style: solid;
+  border-color: #22c55e;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.tile-cho.is-empty,
+.tile-jung.is-empty,
+.tile-result.is-empty {
+  background: #f1f5f9;
+  color: #94a3b8;
+  border: 2.5px dashed #cbd5e1;
+  box-shadow: none;
+}
+
+.coverage-bar-wrap {
+  margin-bottom: 12px;
+}
+
+.coverage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.88rem;
+  margin-bottom: 6px;
+  color: var(--text-muted);
+}
+
+.progress-fill.is-ready {
+  background: linear-gradient(90deg, #22c55e, #10b981);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
 /* Responsive */
 @media (max-width: 720px) {
   .hero-card {

@@ -7,12 +7,12 @@ export const EXPLORE_SUBJECT = {
   id: 'explore',
   title: '탐험',
   bookBadge: '통합 · 탐험 1-1',
-  subtitle: '봄·여름 동식물 · 날씨와 지구 지키기 · 생활 과학 · 코딩 10단계',
+  subtitle: '봄·여름 동식물 · 날씨와 지구 지키기 · 호기심 생활 과학',
   icon: '🔍',
   color: '#06b6d4',
   softBg: '#ecfeff',
   border: '#a5f3fc',
-  tags: ['54문항', '코딩 10단계'],
+  tags: ['54문항', '자연·과학 탐구'],
   units: [
     {
       id: 'ex-1',
@@ -526,14 +526,6 @@ export const EXPLORE_SUBJECT = {
           explain: '해는 아침에 "동쪽"에서 떠서 저녁에 "서쪽"으로 져요!',
         },
       ],
-    },
-    {
-      id: 'ex-4',
-      title: '🤖 특별활동 · 언플러그드 코딩 길찾기 (10단계)',
-      desc: '화살표 명령을 순서대로 놓아 새싹 로봇을 목적지까지 안내해요! (전 단계 검증 완료)',
-      curriculumTag: '탐험 1-1 · 언플러그드 코딩',
-      sticker: { id: 'st-ex4', emoji: '🤖', name: '꼬마 코더' },
-      mode: 'coding-maze',
     },
   ],
 };

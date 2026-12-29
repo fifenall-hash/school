@@ -1,18 +1,63 @@
 /**
  * 국어 1-1 (가·나) — 2022 개정 교육과정 초등학교 1학년 1학기
- * 총 136문항 + 글자 조합 연구소(20낱말) + 한글 따라 쓰기 칠판(54자)
+ * 총 192문항 (객관식 116문항 + 글자 조합 20문항 + 따라 쓰기 56문항, 모두 각 단원 문항으로 통합)
  */
+
+function makeWriteQuestions(chars, label) {
+  const lastCode = label.charCodeAt(label.length - 1) - 0xac00;
+  const particle = lastCode >= 0 && lastCode <= 11171 && lastCode % 28 !== 0 ? '을' : '를';
+  return chars.map((ch) => ({
+    qType: 'hangul-write',
+    char: ch,
+    prompt: `"${ch}" ${label}${particle} 반투명 글자를 따라 검정 연필로 써 보세요!`,
+    explain: `"${ch}" 글자를 정말 또박또박 잘 썼어요!`,
+  }));
+}
+
+const COMBINE_WORDS = [
+  { word: '나무', emoji: '🌳', hint: 'ㄴ+ㅏ, ㅁ+ㅜ' },
+  { word: '모자', emoji: '🧢', hint: 'ㅁ+ㅗ, ㅈ+ㅏ' },
+  { word: '바다', emoji: '🌊', hint: 'ㅂ+ㅏ, ㄷ+ㅏ' },
+  { word: '사자', emoji: '🦁', hint: 'ㅅ+ㅏ, ㅈ+ㅏ' },
+  { word: '오리', emoji: '🦆', hint: 'ㅇ+ㅗ, ㄹ+ㅣ' },
+  { word: '하마', emoji: '🦛', hint: 'ㅎ+ㅏ, ㅁ+ㅏ' },
+  { word: '나비', emoji: '🦋', hint: 'ㄴ+ㅏ, ㅂ+ㅣ' },
+  { word: '포도', emoji: '🍇', hint: 'ㅍ+ㅗ, ㄷ+ㅗ' },
+  { word: '구두', emoji: '👞', hint: 'ㄱ+ㅜ, ㄷ+ㅜ' },
+  { word: '우유', emoji: '🥛', hint: 'ㅇ+ㅜ, ㅇ+ㅠ' },
+  { word: '기차', emoji: '🚂', hint: 'ㄱ+ㅣ, ㅊ+ㅏ' },
+  { word: '치마', emoji: '👗', hint: 'ㅊ+ㅣ, ㅁ+ㅏ' },
+  { word: '고기', emoji: '🍖', hint: 'ㄱ+ㅗ, ㄱ+ㅣ' },
+  { word: '두부', emoji: '⬜', hint: 'ㄷ+ㅜ, ㅂ+ㅜ' },
+  { word: '오이', emoji: '🥒', hint: 'ㅇ+ㅗ, ㅇ+ㅣ' },
+  { word: '바나나', emoji: '🍌', hint: 'ㅂ+ㅏ, ㄴ+ㅏ, ㄴ+ㅏ' },
+  { word: '고구마', emoji: '🍠', hint: 'ㄱ+ㅗ, ㄱ+ㅜ, ㅁ+ㅏ' },
+  { word: '도토리', emoji: '🌰', hint: 'ㄷ+ㅗ, ㅌ+ㅗ, ㄹ+ㅣ' },
+  { word: '어머니', emoji: '👩', hint: 'ㅇ+ㅓ, ㅁ+ㅓ, ㄴ+ㅣ' },
+  { word: '아버지', emoji: '👨', hint: 'ㅇ+ㅏ, ㅂ+ㅓ, ㅈ+ㅣ' },
+];
+
+function makeCombineQuestions(list) {
+  return list.map((item) => ({
+    qType: 'hangul-combine',
+    word: item.word,
+    emoji: item.emoji,
+    hint: item.hint,
+    prompt: `자음자와 모음자를 합쳐 "${item.word}" 낱말을 만들어 보세요!`,
+    explain: `"${item.word}" 낱말을 멋지게 완성했어요! (${item.hint})`,
+  }));
+}
 
 export const KOREAN_SUBJECT = {
   id: 'korean',
   title: '국어',
   bookBadge: '국어 1-1 가·나',
-  subtitle: '모음자 · 자음자 · 글자 만들기 · 낱말 · 받침 · 인사말 · 읽기',
+  subtitle: '모음자 · 자음자 · 글자 만들기 · 낱말 · 받침 · 또박또박 읽기',
   icon: '📖',
   color: '#ff6b6b',
   softBg: '#fff1f1',
   border: '#fecaca',
-  tags: ['136문항', '글자 조합기', '쓰기 칠판'],
+  tags: ['192문항', '글자 조합·쓰기 통합'],
   units: [
     {
       id: 'ko-1',
@@ -176,6 +221,7 @@ export const KOREAN_SUBJECT = {
           answer: 0,
           explain: '"바", "나", "나" 모두 모음자 "ㅏ"가 들어 있어요!',
         },
+        ...makeWriteQuestions(['ㅏ', 'ㅑ', 'ㅓ', 'ㅕ', 'ㅗ', 'ㅛ', 'ㅜ', 'ㅠ', 'ㅡ', 'ㅣ'], '모음자'),
       ],
     },
     {
@@ -354,15 +400,20 @@ export const KOREAN_SUBJECT = {
           answer: 0,
           explain: '"수박"의 "수"와 "사자"의 "사" 모두 자음자 "ㅅ"으로 시작해요!',
         },
+        ...makeWriteQuestions(['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'], '자음자'),
       ],
     },
     {
       id: 'ko-3',
-      title: '3단원 · 글자를 만들어요 (글자 조합 연구소)',
-      desc: '자음자와 모음자를 직접 합쳐 20개의 낱말을 만들어 봐요!',
+      title: '3단원 · 글자를 만들어요 (글자의 짜임)',
+      desc: '자음자와 모음자를 합쳐 낱말을 만들고 기초 글자(가~하)를 직접 써 봐요!',
       curriculumTag: '국어 1-1 가',
       sticker: { id: 'st-ko3', emoji: '🧩', name: '글자 마법사' },
-      mode: 'hangul-lab',
+      mode: 'quiz',
+      questions: [
+        ...makeCombineQuestions(COMBINE_WORDS),
+        ...makeWriteQuestions(['가', '나', '다', '라', '마', '바', '사', '아', '자', '차', '카', '타', '파', '하'], '기초 글자'),
+      ],
     },
     {
       id: 'ko-4',
@@ -526,6 +577,7 @@ export const KOREAN_SUBJECT = {
           answer: 0,
           explain: '낮에 하늘을 비추는 "해"예요!',
         },
+        ...makeWriteQuestions(['나무', '바다', '사자', '오리', '모자', '우유', '포도', '나비'], '받침 없는 낱말'),
       ],
     },
     {
@@ -718,174 +770,15 @@ export const KOREAN_SUBJECT = {
           answer: 3,
           explain: '"강"은 "가" 아래에 받침 "ㅇ"이 있어요!',
         },
+        ...makeWriteQuestions(['학교', '친구', '가족', '달님', '별빛', '꽃잎', '한글', '태극기', '무궁화', '사랑'], '받침 있는 낱말'),
       ],
     },
     {
       id: 'ko-6',
-      title: '6단원 · 반갑게 인사해요',
-      desc: '때와 장소, 상대방에 알맞은 바른 인사말과 듣는 태도를 익혀요.',
-      curriculumTag: '국어 1-1 나',
-      sticker: { id: 'st-ko6', emoji: '💬', name: '인사 대장' },
-      mode: 'quiz',
-      questions: [
-        {
-          visual: { type: 'emoji-card', emoji: '🌅🏫', label: '아침 등굣길에 선생님을 만났어요' },
-          prompt: '아침에 선생님을 만났을 때 바른 인사말은 무엇일까요?',
-          choices: ['선생님, 안녕하세요!', '안녕, 잘 가!', '먼저 갈게!', '배고파요!'],
-          answer: 0,
-          explain: '선생님께는 공손하게 "선생님, 안녕하세요!"라고 인사해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🎁😊', label: '친구가 지우개를 빌려주었어요' },
-          prompt: '친구가 도움을 주었을 때 어떤 말을 하면 좋을까요?',
-          choices: ['싫어!', '고마워!', '미안해!', '다녀오겠습니다!'],
-          answer: 1,
-          explain: '도움을 받았을 때는 "고마워!" 하고 마음을 전해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '😣🤝', label: '실수로 친구와 부딪혔어요' },
-          prompt: '실수로 친구와 부딪혔을 때 가장 알맞은 말은?',
-          choices: ['미안해, 괜찮아?', '고마워!', '축하해!', '잘 먹겠습니다!'],
-          answer: 0,
-          explain: '실수했을 때는 곧바로 "미안해, 괜찮아?"라고 사과해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🏠🎒', label: '아침에 학교로 출발할 때' },
-          prompt: '집을 나서며 가족에게 하는 바른 인사는 무엇일까요?',
-          choices: ['다녀오겠습니다!', '안녕히 주무세요!', '다녀왔습니다!', '잘 먹었습니다!'],
-          answer: 0,
-          explain: '집을 나설 때는 "다녀오겠습니다!"라고 인사해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🏡😊', label: '학교를 마치고 집에 돌아왔어요' },
-          prompt: '집에 돌아와서 가족에게 하는 바른 인사는 무엇일까요?',
-          choices: ['다녀왔습니다!', '다녀오겠습니다!', '안녕히 계세요!', '잘 자!'],
-          answer: 0,
-          explain: '외출했다가 돌아오면 "다녀왔습니다!"라고 밝게 인사해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🌙🛏️', label: '잠자리에 들 시간이에요' },
-          prompt: '밤에 잠자리에 들기 전 부모님께 드리는 인사는?',
-          choices: ['안녕히 주무세요!', '잘 먹겠습니다!', '안녕하세요!', '다녀오겠습니다!'],
-          answer: 0,
-          explain: '잠자리에 들기 전에는 "안녕히 주무세요!"라고 인사해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '☀️🥱', label: '아침에 일어났어요' },
-          prompt: '아침에 일어나 어른들께 드리는 바른 인사는?',
-          choices: ['안녕히 주무셨어요?', '안녕히 가세요!', '잘 먹었습니다!', '미안해요!'],
-          answer: 0,
-          explain: '아침에는 "안녕히 주무셨어요?" 하고 인사드려요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🍱🥄', label: '맛있는 식사가 차려졌어요' },
-          prompt: '밥을 먹기 전에 하는 고마운 인사말은 무엇일까요?',
-          choices: ['잘 먹겠습니다!', '잘 먹었습니다!', '안녕히 가세요!', '다녀왔습니다!'],
-          answer: 0,
-          explain: '식사 전에는 "잘 먹겠습니다!", 식사 후에는 "잘 먹었습니다!"라고 해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🍽️✨', label: '밥을 맛있게 다 먹었어요' },
-          prompt: '식사를 마치고 음식을 준비해 주신 분께 하는 인사는?',
-          choices: ['잘 먹었습니다!', '잘 먹겠습니다!', '어서 오세요!', '축하합니다!'],
-          answer: 0,
-          explain: '감사한 마음을 담아 "잘 먹었습니다!"라고 인사해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🎂🎉', label: '오늘은 친구의 생일이에요' },
-          prompt: '생일을 맞은 친구에게 건네는 멋진 인사말은?',
-          choices: ['생일 축하해!', '미안해!', '다녀올게!', '조심해!'],
-          answer: 0,
-          explain: '기쁜 날에는 환하게 웃으며 "생일 축하해!"라고 말해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '👋🏫', label: '수업이 끝나고 집에 갈 때' },
-          prompt: '교실에 남으시는 선생님께 집에 가며 드리는 인사는?',
-          choices: ['선생님, 안녕히 계세요!', '선생님, 안녕히 가세요!', '선생님, 어서 오세요!', '선생님, 잘 자요!'],
-          answer: 0,
-          explain: '그 자리에 남아 계신 분께는 "안녕히 계세요!"라고 인사해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🚪🚶', label: '손님이 집에서 돌아가실 때' },
-          prompt: '우리 집에 놀러 왔던 손님이 돌아가실 때 드리는 인사는?',
-          choices: ['안녕히 가세요!', '안녕히 계세요!', '다녀왔습니다!', '잘 먹겠습니다!'],
-          answer: 0,
-          explain: '떠나시는 분께는 "안녕히 가세요!"라고 인사해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🤕💐', label: '친구가 감기에 걸려 아파요' },
-          prompt: '몸이 아픈 친구에게 전하는 따뜻한 말은?',
-          choices: ['얼른 나아서 같이 놀자!', '왜 아파?', '나랑 상관없어', '잘 가!'],
-          answer: 0,
-          explain: '친구가 힘들 때는 "괜찮아? 얼른 나아!" 하고 위로해 줘요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🙋‍♂️😊', label: '새 친구를 처음 만났어요' },
-          prompt: '새로 만난 친구에게 가장 반갑게 건넬 인사말은?',
-          choices: ['안녕! 나는 민수야. 만나서 반가워!', '너 누구야?', '저리 가!', '아무 말도 안 해요'],
-          answer: 0,
-          explain: '내 이름을 소개하고 "만나서 반가워!"라고 인사하면 금방 친해져요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🙇‍♂️😊', label: '바르게 인사하는 자세' },
-          prompt: '어른께 인사할 때의 바른 태도로 알맞은 것은?',
-          choices: [
-            '상대방을 바라보며 밝은 얼굴로 공손하게 인사해요',
-            '땅만 보고 작은 목소리로 중얼거려요',
-            '뛰어가면서 뒤돌아보지 않고 인사해요',
-            '장난치며 혀를 내밀어요',
-          ],
-          answer: 0,
-          explain: '상대방을 바라보고 밝은 목소리로 인사하면 마음이 잘 전해져요!',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '📞😊', label: '할머니께서 전화를 주셨어요' },
-          prompt: '어른께 전화를 받았을 때 바른 첫인사는?',
-          choices: ['여보세요? 할머니, 안녕하세요!', '누구야?', '바빠요, 끊어요!', '말없이 끊어요'],
-          answer: 0,
-          explain: '전화를 받을 때는 공손하게 "여보세요? 안녕하세요!"라고 말해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🏫🧹', label: '배움터 지킴이 할아버지께' },
-          prompt: '학교 앞에서 안전을 지켜 주시는 지킴이 어르신께 드릴 인사는?',
-          choices: ['안녕하세요! 감사합니다!', '모른 척 지나가요', '소리 지르며 뛰어요', '인사하지 않아요'],
-          answer: 0,
-          explain: '우리를 도와주시는 어르신께 밝게 인사하고 감사를 전해요!',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '📚🤝', label: '도서관 사서 선생님께' },
-          prompt: '책을 빌려주신 선생님께 드리는 바른 인사는?',
-          choices: ['감사합니다!', '미안합니다!', '안녕히 주무세요!', '다녀오겠습니다!'],
-          answer: 0,
-          explain: '도움을 받았을 때는 "감사합니다!"라고 공손히 말해요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🎉🏆', label: '친구가 그림 대회에서 상을 받았어요' },
-          prompt: '기쁜 일이 생긴 친구에게 해 줄 멋진 말은?',
-          choices: ['정말 대단해! 축하해!', '부러워서 싫어!', '별로 안 멋져', '미안해!'],
-          answer: 0,
-          explain: '친구의 기쁜 일은 함께 "축하해!" 하며 기뻐해 줘요.',
-        },
-        {
-          visual: { type: 'emoji-card', emoji: '🤫👂', label: '친구가 이야기를 하고 있어요' },
-          prompt: '친구의 말을 잘 듣는 바른 태도는 무엇일까요?',
-          choices: [
-            '친구를 바라보며 끝까지 듣고 고개를 끄덕여 줘요',
-            '말하는 도중에 자꾸 끼어들어요',
-            '창밖만 쳐다봐요',
-            '장난감을 가지고 놀아요',
-          ],
-          answer: 0,
-          explain: '말하는 사람을 바라보며 끝까지 듣는 것이 바른 대화 예절이에요!',
-        },
-      ],
-    },
-    {
-      id: 'ko-7',
-      title: '7단원 · 또박또박 읽어요 & 알맞은 낱말',
+      title: '6단원 · 또박또박 읽어요 & 알맞은 낱말',
       desc: '흉내 내는 말, 반대말, 알맞은 낱말과 문장 부호를 배워요.',
       curriculumTag: '국어 1-1 나',
-      sticker: { id: 'st-ko7', emoji: '📖', name: '낭독 챔피언' },
+      sticker: { id: 'st-ko6', emoji: '📖', name: '낭독 챔피언' },
       mode: 'quiz',
       questions: [
         {
@@ -1048,14 +941,6 @@ export const KOREAN_SUBJECT = {
           explain: '움직이며 살아가는 강아지, 고양이, 토끼는 "동물"이에요!',
         },
       ],
-    },
-    {
-      id: 'ko-8',
-      title: '✍️ 특별활동 · 한글 따라 쓰기 칠판',
-      desc: '모음자 10 · 자음자 14 · 기초 글자 14 · 1학기 낱말 16개를 직접 써 봐요!',
-      curriculumTag: '국어 1-1 쓰기',
-      sticker: { id: 'st-ko8', emoji: '✏️', name: '글씨 명필' },
-      mode: 'writing-board',
     },
   ],
 };

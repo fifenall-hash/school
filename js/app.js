@@ -13,8 +13,6 @@ import {
 } from './schedule.js';
 import {
   renderQuizActivity,
-  renderHangulLab,
-  renderWritingBoard,
   renderCodingMaze,
   renderXylophone,
   renderDrawingPad,
@@ -725,15 +723,11 @@ class SchoolApp {
             const modeLabel =
               u.mode === 'quiz'
                 ? `정복 ${solvedCnt}/${totalCnt}문항${hasInf ? ' · ♾️무한연습' : ''}`
-                : u.mode === 'hangul-lab'
-                ? '낱말 미션 20개'
-                : u.mode === 'writing-board'
-                ? '따라 쓰기 54자'
                 : u.mode === 'coding-maze'
-                ? '코딩 퍼즐 10단계'
+                ? `코딩 퍼즐 ${(u.mazeEnd ?? 10) - (u.mazeStart ?? 0)}단계`
                 : u.mode === 'xylophone'
                 ? '동요 6곡 + 자유연주'
-                : '도안 4종 + 자유그림';
+                : '도안 4종 따라 그리기';
             return `
               <button type="button" class="unit-card" data-unit="${u.id}" style="--accent:${subject.color}">
                 <div class="unit-left">
@@ -821,8 +815,6 @@ class SchoolApp {
     };
 
     if (unit.mode === 'quiz') renderQuizActivity(mount, commonProps);
-    else if (unit.mode === 'hangul-lab') renderHangulLab(mount, commonProps);
-    else if (unit.mode === 'writing-board') renderWritingBoard(mount, commonProps);
     else if (unit.mode === 'coding-maze') renderCodingMaze(mount, commonProps);
     else if (unit.mode === 'xylophone') renderXylophone(mount, commonProps);
     else if (unit.mode === 'drawing-pad') renderDrawingPad(mount, commonProps);

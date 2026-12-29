@@ -8,6 +8,7 @@ import { SCHOOL_SUBJECT } from './data/school.js';
 import { PEOPLE_SUBJECT } from './data/people.js';
 import { KOREA_SUBJECT } from './data/korea.js';
 import { EXPLORE_SUBJECT } from './data/explore.js';
+import { CODING_SUBJECT } from './data/coding.js';
 import { JOY_SUBJECT } from './data/joy.js';
 
 export const SUBJECTS = [
@@ -17,6 +18,7 @@ export const SUBJECTS = [
   PEOPLE_SUBJECT,
   KOREA_SUBJECT,
   EXPLORE_SUBJECT,
+  CODING_SUBJECT,
   JOY_SUBJECT,
 ];
 

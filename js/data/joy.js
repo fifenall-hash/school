@@ -24,8 +24,8 @@ export const JOY_SUBJECT = {
     },
     {
       id: 'jy-2',
-      title: '🖍️ 새싹 도화지 (밑그림 도안 & 자유 그림판)',
-      desc: '학교·봄꽃·우주 밑그림과 알록달록 크레파스, 귀여운 도장으로 그림을 그려요!',
+      title: '🖍️ 새싹 도화지 (도안 따라 그리기)',
+      desc: '우리 학교·봄 꽃동산·우주 로켓·예쁜 나비 도안 점선을 알록달록 크레파스로 채워요!',
       curriculumTag: '즐거운 생활 · 미술 놀이',
       sticker: { id: 'st-jy2', emoji: '🎨', name: '꼬마 화가' },
       mode: 'drawing-pad',

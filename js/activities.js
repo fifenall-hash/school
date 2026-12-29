@@ -1,11 +1,9 @@
 /**
- * 새싹학교 1-1 — 교과별 인터랙티브 학습 모듈 (검증·확장판)
- * 1. 스마트 시각 퀴즈 엔진 (보기 자동 섞기, 미풀이 문항 우선 출제, 무한 연습 지원, 정확한 SVG)
- * 2. 국어 글자 조합 연구소 (자음+모음 합체 & 20개 낱말 미션)
- * 3. 국어 한글 따라 쓰기 칠판 (4개 탭 · 54개 글자/낱말)
- * 4. 탐험 언플러그드 코딩 길찾기 (BFS 검증 완료 10단계)
- * 5. 즐거운 생활 무지개 실로폰 (6곡 완곡 + 미리듣기)
- * 6. 즐거운 생활 새싹 도화지 (밑그림 도안 4종 + 실행취소 + 도장 + 저장)
+ * 새싹학교 1-1 — 교과별 인터랙티브 학습 모듈
+ * 1. 통합 시각 퀴즈 엔진 (객관식 + 국어 글자 조합 문항 + 90% 채움 한글 쓰기 문항 + 교시 시간표)
+ * 2. 코딩 길찾기 (BFS 검증 10단계, 기초 1~4단계 / 심화 5~10단계 분할 지원)
+ * 3. 즐거운 생활 무지개 실로폰 (6곡 완곡 + 미리듣기)
+ * 4. 즐거운 생활 새싹 도화지 (4종 도안 점선 50% 채움 검증 + 지우개 점선 보호 + 굵기 보통 통일)
  */
 
 import { sound } from './sound.js';
@@ -27,11 +25,10 @@ function shuffleArray(arr) {
   return copy;
 }
 
-/**
- * Returns a question clone with shuffled choices (unless q.keepOrder === true)
- * so the correct answer is never predictably stuck at choice #1.
- */
 function prepareQuestionChoices(q) {
+  if (q.qType === 'hangul-combine' || q.qType === 'hangul-write') {
+    return { ...q };
+  }
   if (q.keepOrder || !Array.isArray(q.choices) || q.choices.length < 2) {
     return { ...q };
   }
@@ -45,7 +42,21 @@ function prepareQuestionChoices(q) {
 }
 
 /* ============================================================================
- * Visual Renderer for Quiz Cards (SVG & Manipulatives)
+ * Hangul Combination Helpers (for qType: 'hangul-combine')
+ * ========================================================================== */
+const CHO_LIST = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+const CHO_UNICODE_IDX = [0, 2, 3, 5, 6, 7, 9, 11, 12, 14, 15, 16, 17, 18];
+const JUNG_LIST = ['ㅏ', 'ㅑ', 'ㅓ', 'ㅕ', 'ㅗ', 'ㅛ', 'ㅜ', 'ㅠ', 'ㅡ', 'ㅣ'];
+const JUNG_UNICODE_IDX = [0, 2, 4, 6, 8, 12, 13, 17, 18, 20];
+
+function combineHangul(choIdx, jungIdx) {
+  if (choIdx === null || jungIdx === null) return '';
+  const code = 0xac00 + CHO_UNICODE_IDX[choIdx] * 21 * 28 + JUNG_UNICODE_IDX[jungIdx] * 28;
+  return String.fromCharCode(code);
+}
+
+/* ============================================================================
+ * Visual Renderer for Choice Quiz Cards
  * ========================================================================== */
 function renderVisual(v) {
   if (!v) return '';
@@ -258,30 +269,25 @@ function renderVisual(v) {
         <div class="viz-box">
           <svg viewBox="0 0 240 160" class="flag-svg" aria-label="대한민국 태극기">
             <rect x="2" y="2" width="236" height="156" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
-            <!-- Official Taegeuk: rotated +33.69 deg, top-red / bottom-blue, left-red bulge down, right-blue tuck up -->
             <g transform="translate(120,80) rotate(33.69)">
               <circle r="36" fill="#0047a0"/>
               <path d="M-36,0 A36,36 0 0,1 36,0 A18,18 0 0,0 0,0 A18,18 0 0,1 -36,0 Z" fill="#cd2e3a"/>
             </g>
-            <!-- 건 Geon (top-left, 3 solid, perpendicular to +33.69 diagonal = -56.31) -->
             <g transform="translate(56,37) rotate(-56.31)" fill="#111827">
               <rect x="-18" y="-12" width="36" height="5" rx="1"/>
               <rect x="-18" y="-2.5" width="36" height="5" rx="1"/>
               <rect x="-18" y="7" width="36" height="5" rx="1"/>
             </g>
-            <!-- 곤 Gon (bottom-right, 3 broken) -->
             <g transform="translate(184,123) rotate(-56.31)" fill="#111827">
               <rect x="-18" y="-12" width="16" height="5" rx="1"/><rect x="2" y="-12" width="16" height="5" rx="1"/>
               <rect x="-18" y="-2.5" width="16" height="5" rx="1"/><rect x="2" y="-2.5" width="16" height="5" rx="1"/>
               <rect x="-18" y="7" width="16" height="5" rx="1"/><rect x="2" y="7" width="16" height="5" rx="1"/>
             </g>
-            <!-- 감 Gam (top-right, broken-solid-broken, perpendicular to -33.69 diagonal = +56.31) -->
             <g transform="translate(184,37) rotate(56.31)" fill="#111827">
               <rect x="-18" y="-12" width="16" height="5" rx="1"/><rect x="2" y="-12" width="16" height="5" rx="1"/>
               <rect x="-18" y="-2.5" width="36" height="5" rx="1"/>
               <rect x="-18" y="7" width="16" height="5" rx="1"/><rect x="2" y="7" width="16" height="5" rx="1"/>
             </g>
-            <!-- 리 Ri (bottom-left, solid-broken-solid) -->
             <g transform="translate(56,123) rotate(56.31)" fill="#111827">
               <rect x="-18" y="-12" width="36" height="5" rx="1"/>
               <rect x="-18" y="-2.5" width="16" height="5" rx="1"/><rect x="2" y="-2.5" width="16" height="5" rx="1"/>
@@ -297,7 +303,75 @@ function renderVisual(v) {
 }
 
 /* ============================================================================
- * 1. Smart Visual Quiz Engine (Round Slicing + Mastery + Infinite Math Mode)
+ * Pixel-Mask Helper for Exact Guide Coverage (Writing 90% & Drawing 50%)
+ * ========================================================================== */
+function extractMaskIndices(ctx, width, height, alphaThreshold = 60) {
+  const data = ctx.getImageData(0, 0, width, height).data;
+  const indices = [];
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] >= alphaThreshold) indices.push(i);
+  }
+  return indices;
+}
+
+function measureCoveragePercent(userCtx, width, height, targetIndices, alphaThreshold = 60) {
+  if (!targetIndices || targetIndices.length === 0) return 100;
+  const data = userCtx.getImageData(0, 0, width, height).data;
+  let hit = 0;
+  for (let k = 0; k < targetIndices.length; k++) {
+    if (data[targetIndices[k]] >= alphaThreshold) hit += 1;
+  }
+  return Math.round((hit / targetIndices.length) * 100);
+}
+
+/**
+ * Estimates the exact stroke width (in canvas pixels) of a rendered guide character
+ * by measuring short horizontal & vertical black-pixel runs inside the mask.
+ */
+function measureGuideStrokeWidth(maskCtx, width, height, fallbackWidth) {
+  const data = maskCtx.getImageData(0, 0, width, height).data;
+  const runs = [];
+
+  // Sample horizontal runs every 4 rows
+  for (let y = 0; y < height; y += 4) {
+    let run = 0;
+    for (let x = 0; x < width; x++) {
+      const a = data[(y * width + x) * 4 + 3];
+      if (a >= 100) {
+        run += 1;
+      } else if (run >= 6 && run <= 60) {
+        runs.push(run);
+        run = 0;
+      } else {
+        run = 0;
+      }
+    }
+  }
+  // Sample vertical runs every 4 cols
+  for (let x = 0; x < width; x += 4) {
+    let run = 0;
+    for (let y = 0; y < height; y++) {
+      const a = data[(y * width + x) * 4 + 3];
+      if (a >= 100) {
+        run += 1;
+      } else if (run >= 6 && run <= 60) {
+        runs.push(run);
+        run = 0;
+      } else {
+        run = 0;
+      }
+    }
+  }
+
+  if (runs.length < 10) return fallbackWidth;
+  runs.sort((a, b) => a - b);
+  // 35th percentile captures the true stem thickness (filtering out long horizontal bars)
+  const measured = runs[Math.floor(runs.length * 0.35)];
+  return Math.max(14, Math.min(42, Math.round(measured)));
+}
+
+/* ============================================================================
+ * 1. Unified Smart Quiz Engine (Choice + Hangul Combine + 90% Hangul Write)
  * ========================================================================== */
 const ROUND_SIZE = 8;
 
@@ -320,7 +394,7 @@ export function renderQuizActivity(
   const hasGenerator = typeof unit.generateQuestions === 'function';
   const isSchoolDay = !!unit.isSchoolDay;
   let solvedSet = new Set(solvedIndices);
-  let sessionMode = 'curated'; // 'curated' | 'infinite'
+  let sessionMode = 'curated';
   let sessionQuestions = [];
   let idx = 0;
   let firstTryCorrect = 0;
@@ -351,6 +425,36 @@ export function renderQuizActivity(
     sessionQuestions = unit.generateQuestions(ROUND_SIZE).map((q) => prepareQuestionChoices({ ...q, _origIdx: -1 }));
     idx = 0;
     firstTryCorrect = 0;
+  }
+
+  function completeCurrentQuestion(q, feedbackEl) {
+    locked = true;
+    if (!hadWrongThisQ) firstTryCorrect += 1;
+    const targetUnitId = q._sourceUnitId || unit.id;
+    if (typeof q._origIdx === 'number' && q._origIdx >= 0 && targetUnitId) {
+      if (targetUnitId === unit.id) solvedSet.add(q._origIdx);
+      onSolveQuestion?.(targetUnitId, q._origIdx);
+    }
+
+    sound.playCorrect();
+    sound.speak(`정답이에요! ${q.explain}`, { rate: 0.96 });
+
+    feedbackEl.className = 'feedback-box is-good';
+    feedbackEl.innerHTML = `
+      <div class="fb-text"><strong>🎉 참 잘했어요!</strong> ${escapeHtml(q.explain)}</div>
+      <button type="button" class="btn-primary" id="btnNextQ">
+        ${idx + 1 < sessionQuestions.length ? '다음 문제 ➡️' : '결과 보기 🏆'}
+      </button>
+    `;
+    feedbackEl.querySelector('#btnNextQ').addEventListener('click', () => {
+      sound.playTap();
+      idx += 1;
+      if (idx < sessionQuestions.length) {
+        renderQuestion();
+      } else {
+        renderSummary();
+      }
+    });
   }
 
   function renderQuestion() {
@@ -413,22 +517,7 @@ export function renderQuizActivity(
           <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
         </div>
 
-        ${renderVisual(q.visual)}
-
-        <h3 class="quiz-prompt">${escapeHtml(q.prompt)}</h3>
-
-        <div class="choice-grid">
-          ${q.choices
-            .map(
-              (c, i) => `
-            <button type="button" class="choice-btn" data-choice="${i}">
-              <span class="choice-num">${i + 1}</span>
-              <span class="choice-text">${escapeHtml(c)}</span>
-            </button>`
-            )
-            .join('')}
-        </div>
-
+        <div id="questionBody"></div>
         <div class="feedback-box hidden" id="feedbackBox"></div>
       </div>
     `;
@@ -446,50 +535,52 @@ export function renderQuizActivity(
       renderQuestion();
     });
 
-    const speakBtn = container.querySelector('#btnSpeakQ');
-    speakBtn.addEventListener('click', () => {
+    const speakText = q.qType === 'hangul-write' ? `${q.char}. ${q.prompt}` : q.prompt;
+    container.querySelector('#btnSpeakQ').addEventListener('click', () => {
       sound.playTap();
-      sound.speak(q.prompt, { force: true });
+      sound.speak(speakText, { force: true });
     });
 
-    sound.speak(q.prompt);
+    sound.speak(speakText);
 
+    const bodyEl = container.querySelector('#questionBody');
     const feedbackEl = container.querySelector('#feedbackBox');
-    const btns = [...container.querySelectorAll('.choice-btn')];
 
+    if (q.qType === 'hangul-combine') {
+      mountCombineQuestion(bodyEl, feedbackEl, q);
+    } else if (q.qType === 'hangul-write') {
+      mountWriteQuestion(bodyEl, feedbackEl, q);
+    } else {
+      mountChoiceQuestion(bodyEl, feedbackEl, q);
+    }
+  }
+
+  /* --- Standard 4-Choice Question --- */
+  function mountChoiceQuestion(bodyEl, feedbackEl, q) {
+    bodyEl.innerHTML = `
+      ${renderVisual(q.visual)}
+      <h3 class="quiz-prompt">${escapeHtml(q.prompt)}</h3>
+      <div class="choice-grid">
+        ${q.choices
+          .map(
+            (c, i) => `
+          <button type="button" class="choice-btn" data-choice="${i}">
+            <span class="choice-num">${i + 1}</span>
+            <span class="choice-text">${escapeHtml(c)}</span>
+          </button>`
+          )
+          .join('')}
+      </div>
+    `;
+
+    const btns = [...bodyEl.querySelectorAll('.choice-btn')];
     btns.forEach((btn) => {
       btn.addEventListener('click', () => {
         if (locked) return;
         const picked = Number(btn.dataset.choice);
-
         if (picked === q.answer) {
-          locked = true;
-          if (!hadWrongThisQ) firstTryCorrect += 1;
-          const targetUnitId = q._sourceUnitId || unit.id;
-          if (typeof q._origIdx === 'number' && q._origIdx >= 0 && targetUnitId) {
-            if (targetUnitId === unit.id) solvedSet.add(q._origIdx);
-            onSolveQuestion?.(targetUnitId, q._origIdx);
-          }
           btn.classList.add('is-correct');
-          sound.playCorrect();
-          sound.speak(`정답이에요! ${q.explain}`, { rate: 0.96 });
-
-          feedbackEl.className = 'feedback-box is-good';
-          feedbackEl.innerHTML = `
-            <div class="fb-text"><strong>🎉 참 잘했어요!</strong> ${escapeHtml(q.explain)}</div>
-            <button type="button" class="btn-primary" id="btnNextQ">
-              ${idx + 1 < sessionQuestions.length ? '다음 문제 ➡️' : '결과 보기 🏆'}
-            </button>
-          `;
-          feedbackEl.querySelector('#btnNextQ').addEventListener('click', () => {
-            sound.playTap();
-            idx += 1;
-            if (idx < sessionQuestions.length) {
-              renderQuestion();
-            } else {
-              renderSummary();
-            }
-          });
+          completeCurrentQuestion(q, feedbackEl);
         } else {
           hadWrongThisQ = true;
           btn.classList.add('is-wrong');
@@ -501,6 +592,317 @@ export function renderQuizActivity(
         }
       });
     });
+  }
+
+  /* --- Interactive Word-Combine Question (starts EMPTY, resets EMPTY after each syllable!) --- */
+  function mountCombineQuestion(bodyEl, feedbackEl, q) {
+    let selCho = null;
+    let selJung = null;
+    let builtChars = [];
+
+    function renderCombine() {
+      const hasBoth = selCho !== null && selJung !== null;
+      const currentSyllable = hasBoth ? combineHangul(selCho, selJung) : '';
+      const wordChars = [...q.word];
+
+      bodyEl.innerHTML = `
+        <div class="lab-mission-bar">
+          <div class="lab-mission-info">
+            <span class="lab-mission-emoji">${q.emoji}</span>
+            <div>
+              <div class="mini-pill">글자 조합 문항</div>
+              <div class="lab-mission-target">목표 낱말: <strong>${escapeHtml(q.word)}</strong></div>
+            </div>
+          </div>
+          <div class="word-slots" aria-label="완성 중인 낱말">
+            ${wordChars
+              .map((_, i) => {
+                const filled = builtChars[i];
+                const isNext = i === builtChars.length && !locked;
+                return `<span class="word-slot ${filled ? 'is-filled' : isNext ? 'is-next' : ''}">${filled || '□'}</span>`;
+              })
+              .join('')}
+          </div>
+        </div>
+
+        <h3 class="quiz-prompt">${escapeHtml(q.prompt)}</h3>
+
+        <div class="hangul-stage">
+          <div class="hangul-eq">
+            <span class="tile-cho ${selCho === null ? 'is-empty' : ''}">${selCho === null ? '?' : CHO_LIST[selCho]}</span>
+            <span class="tile-plus">+</span>
+            <span class="tile-jung ${selJung === null ? 'is-empty' : ''}">${selJung === null ? '?' : JUNG_LIST[selJung]}</span>
+            <span class="tile-plus">=</span>
+            <button type="button" class="tile-result ${!hasBoth ? 'is-empty' : ''}" id="btnPlaySyllable" ${!hasBoth ? 'disabled' : ''}>
+              ${hasBoth ? currentSyllable : '?'}
+            </button>
+          </div>
+          <div class="hangul-stage-actions">
+            <button type="button" class="btn-secondary" id="btnClearCombine" ${selCho === null && selJung === null ? 'disabled' : ''}>🔄 비우기</button>
+            <button type="button" class="btn-primary" id="btnPutSyllable" ${!hasBoth || locked ? 'disabled' : ''}>
+              ${hasBoth ? `✨ "${currentSyllable}" 글자 넣기` : '자음자와 모음자를 골라 주세요'}
+            </button>
+          </div>
+        </div>
+
+        <div class="picker-section">
+          <div class="picker-title">1. 자음자 고르기</div>
+          <div class="char-grid">
+            ${CHO_LIST.map(
+              (ch, i) => `
+              <button type="button" class="char-chip chip-cho ${i === selCho ? 'is-active' : ''}" data-cho="${i}" ${locked ? 'disabled' : ''}>${ch}</button>`
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="picker-section">
+          <div class="picker-title">2. 모음자 고르기</div>
+          <div class="char-grid">
+            ${JUNG_LIST.map(
+              (ch, i) => `
+              <button type="button" class="char-chip chip-jung ${i === selJung ? 'is-active' : ''}" data-jung="${i}" ${locked ? 'disabled' : ''}>${ch}</button>`
+            ).join('')}
+          </div>
+        </div>
+      `;
+
+      bodyEl.querySelector('#btnPlaySyllable')?.addEventListener('click', () => {
+        if (!currentSyllable) return;
+        sound.playTap();
+        sound.speak(currentSyllable, { force: true });
+      });
+
+      bodyEl.querySelector('#btnClearCombine')?.addEventListener('click', () => {
+        if (locked) return;
+        selCho = null;
+        selJung = null;
+        sound.playTap();
+        renderCombine();
+      });
+
+      bodyEl.querySelectorAll('[data-cho]').forEach((b) =>
+        b.addEventListener('click', () => {
+          if (locked) return;
+          selCho = Number(b.dataset.cho);
+          sound.playTap();
+          if (selJung !== null) {
+            sound.speak(combineHangul(selCho, selJung), { force: true });
+          }
+          renderCombine();
+        })
+      );
+
+      bodyEl.querySelectorAll('[data-jung]').forEach((b) =>
+        b.addEventListener('click', () => {
+          if (locked) return;
+          selJung = Number(b.dataset.jung);
+          sound.playTap();
+          if (selCho !== null) {
+            sound.speak(combineHangul(selCho, selJung), { force: true });
+          }
+          renderCombine();
+        })
+      );
+
+      bodyEl.querySelector('#btnPutSyllable')?.addEventListener('click', () => {
+        if (locked || !hasBoth) return;
+        const targetChar = q.word[builtChars.length];
+        if (currentSyllable === targetChar) {
+          builtChars.push(currentSyllable);
+          // Always reset consonant & vowel to empty state after placing a syllable!
+          selCho = null;
+          selJung = null;
+
+          if (builtChars.length === q.word.length) {
+            renderCombine();
+            completeCurrentQuestion(q, feedbackEl);
+          } else {
+            sound.playCorrect();
+            feedbackEl.className = 'feedback-box is-good';
+            feedbackEl.innerHTML = `<div class="fb-text">✨ "${escapeHtml(currentSyllable)}" 맞았어요! 이제 다음 글자를 만들어 보세요!</div>`;
+            sound.speak(`${currentSyllable} 맞았어요! 다음 글자를 만들어 보세요.`, { force: true });
+            renderCombine();
+          }
+        } else {
+          hadWrongThisQ = true;
+          sound.playWrong();
+          feedbackEl.className = 'feedback-box is-retry';
+          feedbackEl.innerHTML = `<div class="fb-text">💡 힌트! "${escapeHtml(q.word)}"의 ${builtChars.length + 1}번째 글자는 "${escapeHtml(targetChar)}"예요. (${escapeHtml(q.hint)})</div>`;
+          sound.speak(`힌트! ${targetChar} 글자를 만들어 보세요.`, { force: true });
+        }
+      });
+    }
+
+    renderCombine();
+  }
+
+  /* --- Interactive Hangul Writing Question (Black ink, matched stroke width, >=90% coverage) --- */
+  function mountWriteQuestion(bodyEl, feedbackEl, q) {
+    const sample = q.char;
+    const W = 600;
+    const H = 340;
+    const fontSize = sample.length >= 3 ? 132 : sample.length === 2 ? 172 : 226;
+    const fontSpec = `800 ${fontSize}px "Malgun Gothic", "Nanum Gothic", "Apple SD Gothic Neo", sans-serif`;
+    const fallbackWidth = sample.length >= 3 ? 18 : sample.length === 2 ? 24 : 31;
+
+    bodyEl.innerHTML = `
+      <h3 class="quiz-prompt">${escapeHtml(q.prompt)}</h3>
+
+      <div class="coverage-bar-wrap">
+        <div class="coverage-meta">
+          <span id="writeCovLabel">연필 채우기: <strong>0%</strong> (90% 이상 채우면 완료 버튼이 열려요!)</span>
+          <span class="mini-pill">검정 연필 · 90% 목표</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="writeCovFill" style="width:0%"></div></div>
+      </div>
+
+      <div class="writing-canvas-wrap">
+        <canvas id="writeCanvas" width="${W}" height="${H}"></canvas>
+      </div>
+
+      <div class="board-controls" style="justify-content:center;">
+        <div class="board-btns">
+          <button type="button" class="btn-secondary" id="btnClearWrite">🧹 다시 쓰기</button>
+          <button type="button" class="btn-primary" id="btnFinishWrite" disabled>⭐ 다 썼어요! (90% 채우기)</button>
+        </div>
+      </div>
+    `;
+
+    const displayCanvas = bodyEl.querySelector('#writeCanvas');
+    const dCtx = displayCanvas.getContext('2d');
+    const covLabel = bodyEl.querySelector('#writeCovLabel');
+    const covFill = bodyEl.querySelector('#writeCovFill');
+    const finishBtn = bodyEl.querySelector('#btnFinishWrite');
+
+    // Offscreen 1: solid guide mask
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = W;
+    maskCanvas.height = H;
+    const mCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+    mCtx.font = fontSpec;
+    mCtx.textAlign = 'center';
+    mCtx.textBaseline = 'middle';
+    mCtx.fillStyle = '#000000';
+    mCtx.fillText(sample, W / 2, H / 2 + 8);
+
+    const guidePixels = extractMaskIndices(mCtx, W, H, 90);
+    // Match black pencil stroke thickness precisely to the semi-transparent guide glyph stem width
+    const pencilWidth = measureGuideStrokeWidth(mCtx, W, H, fallbackWidth);
+
+    // Offscreen 2: user's black pencil layer
+    const inkCanvas = document.createElement('canvas');
+    inkCanvas.width = W;
+    inkCanvas.height = H;
+    const iCtx = inkCanvas.getContext('2d', { willReadFrequently: true });
+
+    let drawing = false;
+    let coveragePct = 0;
+    let lastCheckTs = 0;
+
+    function compositeCanvas() {
+      dCtx.clearRect(0, 0, W, H);
+      dCtx.fillStyle = '#ffffff';
+      dCtx.fillRect(0, 0, W, H);
+
+      // Dashed guide crosshairs
+      dCtx.save();
+      dCtx.strokeStyle = '#e2e8f0';
+      dCtx.lineWidth = 2;
+      dCtx.setLineDash([8, 8]);
+      dCtx.beginPath();
+      dCtx.moveTo(0, H / 2);
+      dCtx.lineTo(W, H / 2);
+      dCtx.moveTo(W / 2, 0);
+      dCtx.lineTo(W / 2, H);
+      dCtx.stroke();
+      dCtx.setLineDash([]);
+
+      // Semi-transparent guide character (exact same font & position as mask)
+      dCtx.font = fontSpec;
+      dCtx.textAlign = 'center';
+      dCtx.textBaseline = 'middle';
+      dCtx.fillStyle = 'rgba(148, 163, 184, 0.34)';
+      dCtx.fillText(sample, W / 2, H / 2 + 8);
+      dCtx.restore();
+
+      // Composite user's black pencil strokes on top
+      dCtx.drawImage(inkCanvas, 0, 0);
+    }
+
+    function updateCoverage(force = false) {
+      const now = performance.now();
+      if (!force && now - lastCheckTs < 110) return;
+      lastCheckTs = now;
+
+      coveragePct = measureCoveragePercent(iCtx, W, H, guidePixels, 80);
+      const ready = coveragePct >= 90;
+      covFill.style.width = `${Math.min(100, coveragePct)}%`;
+      covFill.classList.toggle('is-ready', ready);
+      covLabel.innerHTML = ready
+        ? `🎉 연필 채우기: <strong>${coveragePct}%</strong> 달성! 이제 '다 썼어요!' 버튼을 눌러 주세요!`
+        : `연필 채우기: <strong>${coveragePct}%</strong> (90% 이상 채우면 완료 버튼이 열려요!)`;
+      finishBtn.disabled = !ready || locked;
+      finishBtn.textContent = ready ? '⭐ 다 썼어요!' : `⭐ 다 썼어요! (${coveragePct}% / 90%)`;
+    }
+
+    function getPos(e) {
+      const rect = displayCanvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * W,
+        y: ((e.clientY - rect.top) / rect.height) * H,
+      };
+    }
+
+    displayCanvas.addEventListener('pointerdown', (e) => {
+      if (locked) return;
+      e.preventDefault();
+      displayCanvas.setPointerCapture(e.pointerId);
+      drawing = true;
+      const p = getPos(e);
+      iCtx.beginPath();
+      iCtx.moveTo(p.x, p.y);
+      iCtx.lineTo(p.x + 0.1, p.y + 0.1);
+      iCtx.lineCap = 'round';
+      iCtx.lineJoin = 'round';
+      iCtx.lineWidth = pencilWidth;
+      iCtx.strokeStyle = '#111827';
+      iCtx.stroke();
+      compositeCanvas();
+      updateCoverage(true);
+    });
+
+    displayCanvas.addEventListener('pointermove', (e) => {
+      if (!drawing || locked) return;
+      const p = getPos(e);
+      iCtx.lineTo(p.x, p.y);
+      iCtx.stroke();
+      compositeCanvas();
+      updateCoverage(false);
+    });
+
+    const endDraw = () => {
+      if (!drawing) return;
+      drawing = false;
+      updateCoverage(true);
+    };
+    displayCanvas.addEventListener('pointerup', endDraw);
+    displayCanvas.addEventListener('pointercancel', endDraw);
+
+    bodyEl.querySelector('#btnClearWrite').addEventListener('click', () => {
+      if (locked) return;
+      sound.playTap();
+      iCtx.clearRect(0, 0, W, H);
+      compositeCanvas();
+      updateCoverage(true);
+    });
+
+    finishBtn.addEventListener('click', () => {
+      if (locked || coveragePct < 90) return;
+      finishBtn.disabled = true;
+      completeCurrentQuestion(q, feedbackEl);
+    });
+
+    compositeCanvas();
   }
 
   function renderSummary() {
@@ -535,7 +937,7 @@ export function renderQuizActivity(
             ? `<div class="grad-banner">
                 <div class="grad-emoji">🎓🏆🎉</div>
                 <h4>축하합니다! 초등학교 1학년 1학기 80일 전 과정 완주!</h4>
-                <p>국어 · 수학 · 학교 · 사람들 · 우리나라 · 탐험 · 즐거운 생활을 모두 해냈어요!</p>
+                <p>국어 · 수학 · 학교 · 사람들 · 우리나라 · 탐험 · 코딩 · 즐거운 생활을 모두 해냈어요!</p>
               </div>`
             : ''
         }
@@ -618,378 +1020,7 @@ export function renderQuizActivity(
 }
 
 /* ============================================================================
- * 2. 국어 1-1: 글자를 만들어요 (자음 + 모음 조합 연구소 & 20개 낱말 미션)
- * ========================================================================== */
-const CHO_LIST = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
-const CHO_UNICODE_IDX = [0, 2, 3, 5, 6, 7, 9, 11, 12, 14, 15, 16, 17, 18];
-const JUNG_LIST = ['ㅏ', 'ㅑ', 'ㅓ', 'ㅕ', 'ㅗ', 'ㅛ', 'ㅜ', 'ㅠ', 'ㅡ', 'ㅣ'];
-const JUNG_UNICODE_IDX = [0, 2, 4, 6, 8, 12, 13, 17, 18, 20];
-
-const WORD_MISSIONS = [
-  { word: '나무', emoji: '🌳', hint: 'ㄴ+ㅏ, ㅁ+ㅜ' },
-  { word: '모자', emoji: '🧢', hint: 'ㅁ+ㅗ, ㅈ+ㅏ' },
-  { word: '바다', emoji: '🌊', hint: 'ㅂ+ㅏ, ㄷ+ㅏ' },
-  { word: '사자', emoji: '🦁', hint: 'ㅅ+ㅏ, ㅈ+ㅏ' },
-  { word: '오리', emoji: '🦆', hint: 'ㅇ+ㅗ, ㄹ+ㅣ' },
-  { word: '하마', emoji: '🦛', hint: 'ㅎ+ㅏ, ㅁ+ㅏ' },
-  { word: '나비', emoji: '🦋', hint: 'ㄴ+ㅏ, ㅂ+ㅣ' },
-  { word: '포도', emoji: '🍇', hint: 'ㅍ+ㅗ, ㄷ+ㅗ' },
-  { word: '구두', emoji: '👞', hint: 'ㄱ+ㅜ, ㄷ+ㅜ' },
-  { word: '우유', emoji: '🥛', hint: 'ㅇ+ㅜ, ㅇ+ㅠ' },
-  { word: '기차', emoji: '🚂', hint: 'ㄱ+ㅣ, ㅊ+ㅏ' },
-  { word: '치마', emoji: '👗', hint: 'ㅊ+ㅣ, ㅁ+ㅏ' },
-  { word: '고기', emoji: '🍖', hint: 'ㄱ+ㅗ, ㄱ+ㅣ' },
-  { word: '두부', emoji: '⬜', hint: 'ㄷ+ㅜ, ㅂ+ㅜ' },
-  { word: '오이', emoji: '🥒', hint: 'ㅇ+ㅗ, ㅇ+ㅣ' },
-  { word: '바나나', emoji: '🍌', hint: 'ㅂ+ㅏ, ㄴ+ㅏ, ㄴ+ㅏ' },
-  { word: '고구마', emoji: '🍠', hint: 'ㄱ+ㅗ, ㄱ+ㅜ, ㅁ+ㅏ' },
-  { word: '도토리', emoji: '🌰', hint: 'ㄷ+ㅗ, ㅌ+ㅗ, ㄹ+ㅣ' },
-  { word: '어머니', emoji: '👩', hint: 'ㅇ+ㅓ, ㅁ+ㅓ, ㄴ+ㅣ' },
-  { word: '아버지', emoji: '👨', hint: 'ㅇ+ㅏ, ㅂ+ㅓ, ㅈ+ㅣ' },
-];
-
-function combineHangul(choIdx, jungIdx) {
-  const code = 0xac00 + CHO_UNICODE_IDX[choIdx] * 21 * 28 + JUNG_UNICODE_IDX[jungIdx] * 28;
-  return String.fromCharCode(code);
-}
-
-export function renderHangulLab(container, { unit, color, onComplete }) {
-  let selCho = 0;
-  let selJung = 0;
-  let missionIdx = 0;
-  let builtChars = [];
-  let completedSet = new Set();
-  let celebrating = false;
-
-  function render() {
-    const currentSyllable = combineHangul(selCho, selJung);
-    const mission = WORD_MISSIONS[missionIdx];
-
-    container.innerHTML = `
-      <div class="activity-card" style="--accent:${color}">
-        <div class="lab-mission-bar">
-          <div class="lab-mission-info">
-            <span class="lab-mission-emoji">${mission.emoji}</span>
-            <div>
-              <div class="mini-pill">낱말 미션 ${missionIdx + 1} / ${WORD_MISSIONS.length} (완료 ${completedSet.size}개)</div>
-              <div class="lab-mission-target">
-                목표 낱말: <strong>${mission.word}</strong>
-                <span class="lab-built">(${builtChars.join('') || '글자를 만들어 넣어 봐요'})</span>
-              </div>
-            </div>
-          </div>
-          <div class="board-btns">
-            <button type="button" class="btn-speak" id="btnSpeakMission">🔊 ${mission.word}</button>
-            <button type="button" class="btn-secondary" id="btnNextWord">다른 낱말 ➡️</button>
-          </div>
-        </div>
-
-        <div class="hangul-stage">
-          <div class="hangul-eq">
-            <span class="tile-cho">${CHO_LIST[selCho]}</span>
-            <span class="tile-plus">+</span>
-            <span class="tile-jung">${JUNG_LIST[selJung]}</span>
-            <span class="tile-plus">=</span>
-            <button type="button" class="tile-result" id="btnPlaySyllable" title="눌러서 소리 듣기">
-              ${currentSyllable}
-            </button>
-          </div>
-          <div class="hangul-stage-actions">
-            <button type="button" class="btn-secondary" id="btnSaySyllable">🔊 "${currentSyllable}" 소리 듣기</button>
-            <button type="button" class="btn-primary" id="btnPutSyllable" ${celebrating ? 'disabled' : ''}>✨ "${currentSyllable}" 글자 넣기</button>
-          </div>
-        </div>
-
-        <div class="picker-section">
-          <div class="picker-title">1. 자음자 고르기</div>
-          <div class="char-grid">
-            ${CHO_LIST.map(
-              (ch, i) => `
-              <button type="button" class="char-chip chip-cho ${i === selCho ? 'is-active' : ''}" data-cho="${i}">${ch}</button>`
-            ).join('')}
-          </div>
-        </div>
-
-        <div class="picker-section">
-          <div class="picker-title">2. 모음자 고르기</div>
-          <div class="char-grid">
-            ${JUNG_LIST.map(
-              (ch, i) => `
-              <button type="button" class="char-chip chip-jung ${i === selJung ? 'is-active' : ''}" data-jung="${i}">${ch}</button>`
-            ).join('')}
-          </div>
-        </div>
-
-        <div class="feedback-box ${completedSet.size > 0 ? 'is-good' : 'hidden'}" id="labFeedback">
-          ${completedSet.size > 0 ? `🎉 지금까지 ${completedSet.size} / ${WORD_MISSIONS.length}개의 낱말을 완성했어요!` : ''}
-        </div>
-      </div>
-    `;
-
-    container.querySelector('#btnSpeakMission').addEventListener('click', () => {
-      sound.playTap();
-      sound.speak(mission.word, { force: true });
-    });
-
-    container.querySelector('#btnNextWord').addEventListener('click', () => {
-      if (celebrating) return;
-      sound.playTap();
-      missionIdx = (missionIdx + 1) % WORD_MISSIONS.length;
-      builtChars = [];
-      render();
-    });
-
-    const playCurrent = () => {
-      sound.playTap();
-      sound.speak(currentSyllable, { force: true });
-    };
-    container.querySelector('#btnPlaySyllable').addEventListener('click', playCurrent);
-    container.querySelector('#btnSaySyllable').addEventListener('click', playCurrent);
-
-    container.querySelectorAll('[data-cho]').forEach((b) =>
-      b.addEventListener('click', () => {
-        if (celebrating) return;
-        selCho = Number(b.dataset.cho);
-        const s = combineHangul(selCho, selJung);
-        sound.playTap();
-        sound.speak(s, { force: true });
-        render();
-      })
-    );
-
-    container.querySelectorAll('[data-jung]').forEach((b) =>
-      b.addEventListener('click', () => {
-        if (celebrating) return;
-        selJung = Number(b.dataset.jung);
-        const s = combineHangul(selCho, selJung);
-        sound.playTap();
-        sound.speak(s, { force: true });
-        render();
-      })
-    );
-
-    container.querySelector('#btnPutSyllable').addEventListener('click', () => {
-      if (celebrating) return;
-      const targetChar = mission.word[builtChars.length];
-      if (currentSyllable === targetChar) {
-        builtChars.push(currentSyllable);
-        sound.playCorrect();
-        if (builtChars.length === mission.word.length) {
-          celebrating = true;
-          completedSet.add(mission.word);
-          sound.playFanfare();
-          sound.speak(`와! ${mission.word}를 완성했어요!`, { force: true });
-          const stars = completedSet.size >= 5 ? 3 : completedSet.size >= 2 ? 2 : 1;
-          onComplete({ unitId: unit.id, stars, sticker: unit.sticker });
-          render();
-          setTimeout(() => {
-            celebrating = false;
-            missionIdx = (missionIdx + 1) % WORD_MISSIONS.length;
-            builtChars = [];
-            if (container.isConnected) render();
-          }, 950);
-        } else {
-          sound.speak(`${currentSyllable}! 다음 글자도 만들어 볼까요?`, { force: true });
-          render();
-        }
-      } else {
-        sound.playWrong();
-        const fb = container.querySelector('#labFeedback');
-        fb.className = 'feedback-box is-retry';
-        fb.textContent = `💡 힌트! "${mission.word}"의 ${builtChars.length + 1}번째 글자는 "${targetChar}"예요. (${mission.hint})`;
-        sound.speak(`힌트! ${targetChar} 글자를 만들어 보세요.`, { force: true });
-      }
-    });
-  }
-
-  render();
-}
-
-/* ============================================================================
- * 3. 국어 1-1: 한글 따라 쓰기 칠판 (4개 분류 · 54개 글자/낱말)
- * ========================================================================== */
-const WRITE_TABS = [
-  { id: 'vowels', label: '모음자 (10)', items: ['ㅏ', 'ㅑ', 'ㅓ', 'ㅕ', 'ㅗ', 'ㅛ', 'ㅜ', 'ㅠ', 'ㅡ', 'ㅣ'] },
-  { id: 'consonants', label: '자음자 (14)', items: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'] },
-  { id: 'syllables', label: '기초 글자 (14)', items: ['가', '나', '다', '라', '마', '바', '사', '아', '자', '차', '카', '타', '파', '하'] },
-  {
-    id: 'words',
-    label: '1학기 낱말 (16)',
-    items: ['나무', '바다', '사자', '오리', '모자', '우유', '학교', '친구', '가족', '달님', '별빛', '꽃잎', '한글', '태극기', '무궁화', '사랑'],
-  },
-];
-
-export function renderWritingBoard(container, { unit, color, onComplete }) {
-  let activeTab = WRITE_TABS[0];
-  let activeSample = activeTab.items[0];
-  let brushColor = '#1e293b';
-  let practiced = new Set();
-
-  function mountUI() {
-    container.innerHTML = `
-      <div class="activity-card" style="--accent:${color}">
-        <div class="sample-strip" id="writeTabStrip">
-          ${WRITE_TABS.map(
-            (t) => `<button type="button" class="sample-btn ${t.id === activeTab.id ? 'is-active' : ''}" data-wtab="${t.id}">${t.label}</button>`
-          ).join('')}
-        </div>
-
-        <div class="sample-strip" id="writeSamples">
-          ${activeTab.items
-            .map(
-              (s) =>
-                `<button type="button" class="sample-btn ${s === activeSample ? 'is-active' : ''}" data-sample="${s}">${practiced.has(s) ? '⭐' : ''}${s}</button>`
-            )
-            .join('')}
-        </div>
-
-        <div class="writing-canvas-wrap">
-          <canvas id="writeCanvas" width="600" height="340"></canvas>
-        </div>
-
-        <div class="board-controls">
-          <div class="color-dots">
-            ${['#1e293b', '#ef4444', '#2563eb', '#10b981', '#9333ea']
-              .map(
-                (c) =>
-                  `<button type="button" class="color-dot ${c === brushColor ? 'is-active' : ''}" data-color="${c}" style="background:${c}" aria-label="색상 선택"></button>`
-              )
-              .join('')}
-          </div>
-          <div class="board-btns">
-            <button type="button" class="btn-secondary" id="btnSpeakWrite">🔊 소리 듣기</button>
-            <button type="button" class="btn-secondary" id="btnClearWrite">🧹 지우기</button>
-            <button type="button" class="btn-primary" id="btnFinishWrite">⭐ 다 썼어요!</button>
-          </div>
-        </div>
-        <div class="feedback-box ${practiced.size > 0 ? 'is-good' : 'hidden'}" id="writeFeedback">
-          ${practiced.size > 0 ? `🎉 지금까지 ${practiced.size}개의 글자를 멋지게 연습했어요!` : ''}
-        </div>
-      </div>
-    `;
-
-    const canvas = container.querySelector('#writeCanvas');
-    const ctx = canvas.getContext('2d');
-    let drawing = false;
-    let strokeDrawn = false;
-
-    function drawGuide() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.save();
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([8, 8]);
-      ctx.beginPath();
-      ctx.moveTo(0, canvas.height / 2);
-      ctx.lineTo(canvas.width, canvas.height / 2);
-      ctx.moveTo(canvas.width / 2, 0);
-      ctx.lineTo(canvas.width / 2, canvas.height);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      const fontSize = activeSample.length >= 3 ? 135 : activeSample.length === 2 ? 175 : 230;
-      ctx.font = `800 ${fontSize}px "Nanum Gothic", "Malgun Gothic", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
-      ctx.fillText(activeSample, canvas.width / 2, canvas.height / 2 + 8);
-      ctx.restore();
-      strokeDrawn = false;
-    }
-
-    function getPos(e) {
-      const rect = canvas.getBoundingClientRect();
-      return {
-        x: ((e.clientX - rect.left) / rect.width) * canvas.width,
-        y: ((e.clientY - rect.top) / rect.height) * canvas.height,
-      };
-    }
-
-    canvas.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      canvas.setPointerCapture(e.pointerId);
-      drawing = true;
-      strokeDrawn = true;
-      const p = getPos(e);
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 14;
-      ctx.strokeStyle = brushColor;
-    });
-
-    canvas.addEventListener('pointermove', (e) => {
-      if (!drawing) return;
-      const p = getPos(e);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    });
-
-    const endDraw = () => (drawing = false);
-    canvas.addEventListener('pointerup', endDraw);
-    canvas.addEventListener('pointercancel', endDraw);
-
-    container.querySelectorAll('[data-wtab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeTab = WRITE_TABS.find((t) => t.id === btn.dataset.wtab) || WRITE_TABS[0];
-        activeSample = activeTab.items[0];
-        sound.playTap();
-        mountUI();
-      });
-    });
-
-    container.querySelectorAll('[data-sample]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeSample = btn.dataset.sample;
-        sound.playTap();
-        sound.speak(activeSample, { force: true });
-        mountUI();
-      });
-    });
-
-    container.querySelectorAll('[data-color]').forEach((dot) => {
-      dot.addEventListener('click', () => {
-        brushColor = dot.dataset.color;
-        container.querySelectorAll('[data-color]').forEach((d) => d.classList.remove('is-active'));
-        dot.classList.add('is-active');
-        sound.playTap();
-      });
-    });
-
-    container.querySelector('#btnSpeakWrite').addEventListener('click', () => {
-      sound.playTap();
-      sound.speak(activeSample, { force: true });
-    });
-
-    container.querySelector('#btnClearWrite').addEventListener('click', () => {
-      sound.playTap();
-      drawGuide();
-    });
-
-    container.querySelector('#btnFinishWrite').addEventListener('click', () => {
-      const fb = container.querySelector('#writeFeedback');
-      if (!strokeDrawn) {
-        sound.playWrong();
-        fb.className = 'feedback-box is-retry';
-        fb.textContent = '✏️ 먼저 칠판 위에 글자를 따라 써 보세요!';
-        return;
-      }
-      practiced.add(activeSample);
-      sound.playCorrect();
-      sound.speak(`${activeSample} 정말 또박또박 잘 썼어요!`, { force: true });
-      onComplete({ unitId: unit.id, stars: Math.min(3, practiced.size), sticker: unit.sticker });
-      mountUI();
-    });
-
-    drawGuide();
-  }
-
-  mountUI();
-}
-
-/* ============================================================================
- * 4. 탐험 1-1: 언플러그드 코딩 길찾기 (BFS 최단경로 검증 완료 10단계)
+ * 2. 코딩 교과: 언플러그드 코딩 길찾기 (BFS 검증 완료 10단계)
  * ========================================================================== */
 export const MAZE_LEVELS = [
   { name: '1단계 · 학교 가는 길', size: 4, start: [3, 0], goal: [3, 3], rocks: [[1, 1], [1, 2]], goalEmoji: '🏫' },
@@ -1012,22 +1043,26 @@ const DIRS = {
 };
 
 export function renderCodingMaze(container, { unit, color, onComplete }) {
+  const startIdx = typeof unit.mazeStart === 'number' ? unit.mazeStart : 0;
+  const endIdx = typeof unit.mazeEnd === 'number' ? unit.mazeEnd : MAZE_LEVELS.length;
+  const levels = MAZE_LEVELS.slice(startIdx, endIdx);
+
   let lvlIdx = 0;
   let queue = [];
-  let botPos = [...MAZE_LEVELS[0].start];
+  let botPos = [...levels[0].start];
   let running = false;
   let clearedLevels = new Set();
 
   function loadLevel(i) {
     lvlIdx = i;
     queue = [];
-    botPos = [...MAZE_LEVELS[lvlIdx].start];
+    botPos = [...levels[lvlIdx].start];
     running = false;
     render();
   }
 
   function render(statusMsg = '', statusType = '') {
-    const lv = MAZE_LEVELS[lvlIdx];
+    const lv = levels[lvlIdx];
     const isRock = (r, c) => lv.rocks.some(([rr, cc]) => rr === r && cc === c);
 
     let cellsHtml = '';
@@ -1059,12 +1094,14 @@ export function renderCodingMaze(container, { unit, color, onComplete }) {
       <div class="activity-card" style="--accent:${color}">
         <div class="maze-header">
           <div class="sample-strip">
-            ${MAZE_LEVELS.map(
-              (m, i) => `
+            ${levels
+              .map(
+                (m, i) => `
               <button type="button" class="sample-btn ${i === lvlIdx ? 'is-active' : ''}" data-lvl="${i}">
-                ${clearedLevels.has(i) ? '⭐ ' : ''}${i + 1}단계
+                ${clearedLevels.has(i) ? '⭐ ' : ''}${startIdx + i + 1}단계
               </button>`
-            ).join('')}
+              )
+              .join('')}
           </div>
           <div class="maze-title">${escapeHtml(lv.name)}</div>
         </div>
@@ -1103,8 +1140,8 @@ export function renderCodingMaze(container, { unit, color, onComplete }) {
         <div class="feedback-box ${statusMsg ? statusType : 'hidden'}">
           <span>${escapeHtml(statusMsg)}</span>
           ${
-            statusType === 'is-good' && !running && lvlIdx + 1 < MAZE_LEVELS.length
-              ? `<button type="button" class="btn-primary" id="btnMazeNextLvl">다음 ${lvlIdx + 2}단계 ➡️</button>`
+            statusType === 'is-good' && !running && lvlIdx + 1 < levels.length
+              ? `<button type="button" class="btn-primary" id="btnMazeNextLvl">다음 ${startIdx + lvlIdx + 2}단계 ➡️</button>`
               : ''
           }
         </div>
@@ -1180,10 +1217,11 @@ export function renderCodingMaze(container, { unit, color, onComplete }) {
           running = false;
           clearedLevels.add(lvlIdx);
           sound.playFanfare();
-          const stars = clearedLevels.size >= 5 ? 3 : clearedLevels.size >= 2 ? 2 : 1;
+          const stars =
+            clearedLevels.size >= levels.length ? 3 : clearedLevels.size >= Math.ceil(levels.length / 2) ? 2 : 1;
           onComplete({ unitId: unit.id, stars, sticker: unit.sticker });
           const nextHint =
-            lvlIdx + 1 < MAZE_LEVELS.length ? ' 다음 단계에도 도전해 봐요!' : ' 모든 10단계 탐험을 정복했어요!';
+            lvlIdx + 1 < levels.length ? ' 다음 단계에도 도전해 봐요!' : ' 이 단원의 모든 단계를 정복했어요!';
           render(`🎉 성공! 목적지에 도착했어요!${nextHint}`, 'is-good');
           sound.speak('성공! 목적지에 멋지게 도착했어요!', { force: true });
           return;
@@ -1200,7 +1238,7 @@ export function renderCodingMaze(container, { unit, color, onComplete }) {
 }
 
 /* ============================================================================
- * 5. 즐거운 생활: 무지개 실로폰 & 1학년 동요 6곡 완곡 + 미리듣기
+ * 3. 즐거운 생활: 무지개 실로폰 & 1학년 동요 6곡 완곡 + 미리듣기
  * ========================================================================== */
 const XYLO_BARS = [
   { note: '도', freq: 523.25, color: '#ef4444', key: 'a', h: 100 },
@@ -1389,23 +1427,106 @@ export function renderXylophone(container, { unit, color, onComplete }) {
 }
 
 /* ============================================================================
- * 6. 즐거운 생활: 새싹 도화지 (밑그림 도안 4종 + 실행취소 + 도장 + 저장)
+ * 4. 즐거운 생활: 새싹 도화지
+ * - 도장 제거, 굵기 보통(12px) 통일
+ * - 이중 레이어 캔버스: 지우개로 지워도 도안 점선은 절대 지워지지 않음
+ * - 도안 점선 50% 이상 채워야 '작품 완성!' 버튼 활성화
  * ========================================================================== */
-const CRAYONS = ['#1e293b', '#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'];
-const STAMPS = ['🏫', '🌱', '🌸', '⭐', '🦋', '🌈', '☀️', '❤️', '🚀', '🐶'];
+const CRAYONS = ['#1e293b', '#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', 'eraser'];
 const DRAW_TEMPLATES = [
-  { id: 'blank', label: '📄 자유 도화지' },
   { id: 'school', label: '🏫 우리 학교' },
   { id: 'spring', label: '🌸 봄 꽃동산' },
   { id: 'rocket', label: '🚀 우주 탐험' },
+  { id: 'butterfly', label: '🦋 예쁜 나비' },
 ];
 
+function strokeTemplatePaths(ctx, tplId) {
+  if (tplId === 'school') {
+    ctx.strokeRect(180, 180, 360, 180);
+    ctx.beginPath();
+    ctx.moveTo(155, 180);
+    ctx.lineTo(360, 85);
+    ctx.lineTo(565, 180);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.strokeRect(320, 275, 80, 85);
+    ctx.strokeRect(215, 215, 70, 55);
+    ctx.strokeRect(435, 215, 70, 55);
+    ctx.beginPath();
+    ctx.arc(360, 145, 20, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (tplId === 'spring') {
+    ctx.beginPath();
+    ctx.arc(105, 90, 42, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(20, 330);
+    ctx.quadraticCurveTo(185, 240, 380, 305);
+    ctx.quadraticCurveTo(560, 245, 700, 330);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(360, 210, 22, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let a = 0; a < 6; a++) {
+      const rad = (a * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.arc(360 + Math.cos(rad) * 38, 210 + Math.sin(rad) * 38, 18, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (tplId === 'rocket') {
+    ctx.beginPath();
+    ctx.moveTo(360, 68);
+    ctx.quadraticCurveTo(425, 140, 415, 285);
+    ctx.lineTo(305, 285);
+    ctx.quadraticCurveTo(295, 140, 360, 68);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(360, 175, 28, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(140, 130, 42, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(580, 280, 34, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (tplId === 'butterfly') {
+    // Body
+    ctx.beginPath();
+    ctx.ellipse(360, 220, 18, 86, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // Upper wings
+    ctx.beginPath();
+    ctx.ellipse(260, 170, 82, 62, -0.3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(460, 170, 82, 62, 0.3, 0, Math.PI * 2);
+    ctx.stroke();
+    // Lower wings
+    ctx.beginPath();
+    ctx.ellipse(278, 275, 62, 48, 0.35, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(442, 275, 62, 48, -0.35, 0, Math.PI * 2);
+    ctx.stroke();
+    // Antennae
+    ctx.beginPath();
+    ctx.moveTo(352, 134);
+    ctx.quadraticCurveTo(325, 86, 298, 92);
+    ctx.moveTo(368, 134);
+    ctx.quadraticCurveTo(395, 86, 422, 92);
+    ctx.stroke();
+  }
+}
+
 export function renderDrawingPad(container, { unit, color, onComplete }) {
-  let mode = 'draw';
-  let brushColor = '#ef4444';
-  let brushSize = 10;
-  let activeStamp = '⭐';
-  let activeTemplate = 'blank';
+  const W = 720;
+  const H = 420;
+  const NORMAL_BRUSH = 12;
+  const ERASER_BRUSH = 24;
+
+  let activeCrayon = '#ef4444';
+  let activeTemplate = DRAW_TEMPLATES[0].id;
+  let coveragePct = 0;
   const history = [];
 
   container.innerHTML = `
@@ -1416,197 +1537,206 @@ export function renderDrawingPad(container, { unit, color, onComplete }) {
         ).join('')}
       </div>
 
-      <div class="draw-tools-row">
+      <div class="draw-tools-row" style="justify-content:center;">
         <div class="color-dots">
           ${CRAYONS.map(
             (c) => `
-            <button type="button" class="color-dot ${c === brushColor ? 'is-active' : ''} ${c === '#ffffff' ? 'is-eraser' : ''}"
-              data-crayon="${c}" style="background:${c}" title="${c === '#ffffff' ? '지우개' : '크레파스'}">
-              ${c === '#ffffff' ? '🧽' : ''}
+            <button type="button" class="color-dot ${c === activeCrayon ? 'is-active' : ''} ${c === 'eraser' ? 'is-eraser' : ''}"
+              data-crayon="${c}" style="background:${c === 'eraser' ? '#ffffff' : c}" title="${c === 'eraser' ? '지우개 (도안 점선은 안 지워져요!)' : '크레파스'}">
+              ${c === 'eraser' ? '🧽' : ''}
             </button>`
           ).join('')}
         </div>
-        <div class="size-strip">
-          <button type="button" class="sample-btn" data-size="5">가늘게</button>
-          <button type="button" class="sample-btn is-active" data-size="10">보통</button>
-          <button type="button" class="sample-btn" data-size="22">굵게</button>
-        </div>
       </div>
 
-      <div class="stamp-strip">
-        <span class="stamp-label">도장 찍기:</span>
-        ${STAMPS.map((st) => `<button type="button" class="stamp-btn" data-stamp="${st}">${st}</button>`).join('')}
+      <div class="coverage-bar-wrap">
+        <div class="coverage-meta">
+          <span id="drawCovLabel">도안 점선 채우기: <strong>0%</strong> (50% 이상 채우면 '작품 완성!'이 열려요!)</span>
+          <span class="mini-pill">목표 50% · 지우개 사용 시 점선 유지</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="drawCovFill" style="width:0%"></div></div>
       </div>
 
       <div class="writing-canvas-wrap">
-        <canvas id="drawCanvas" width="720" height="420"></canvas>
+        <canvas id="drawCanvas" width="${W}" height="${H}"></canvas>
       </div>
 
       <div class="board-btns" style="justify-content:center; margin-top:12px;">
         <button type="button" class="btn-secondary" id="btnUndoDraw">↩️ 되돌리기</button>
         <button type="button" class="btn-secondary" id="btnClearDraw">🧹 도화지 비우기</button>
         <button type="button" class="btn-secondary" id="btnSaveDraw">💾 그림 저장하기</button>
-        <button type="button" class="btn-primary" id="btnDoneDraw">🎨 작품 완성! 스티커 받기</button>
+        <button type="button" class="btn-primary" id="btnDoneDraw" disabled>🎨 작품 완성! (0% / 50%)</button>
       </div>
       <div class="feedback-box hidden" id="drawFb"></div>
     </div>
   `;
 
-  const canvas = container.querySelector('#drawCanvas');
-  const ctx = canvas.getContext('2d');
+  const displayCanvas = container.querySelector('#drawCanvas');
+  const dCtx = displayCanvas.getContext('2d');
+  const covLabel = container.querySelector('#drawCovLabel');
+  const covFill = container.querySelector('#drawCovFill');
+  const doneBtn = container.querySelector('#btnDoneDraw');
+
+  // Offscreen 1: Visible dashed template layer (NEVER touched by eraser!)
+  const tplCanvas = document.createElement('canvas');
+  tplCanvas.width = W;
+  tplCanvas.height = H;
+  const tCtx = tplCanvas.getContext('2d');
+
+  // Offscreen 2: Mask for 50% template-line coverage detection
+  const tplMaskCanvas = document.createElement('canvas');
+  tplMaskCanvas.width = W;
+  tplMaskCanvas.height = H;
+  const tmCtx = tplMaskCanvas.getContext('2d', { willReadFrequently: true });
+
+  // Offscreen 3: User drawing ink layer (transparent background; eraser erases ONLY this layer)
+  const userCanvas = document.createElement('canvas');
+  userCanvas.width = W;
+  userCanvas.height = H;
+  const uCtx = userCanvas.getContext('2d', { willReadFrequently: true });
+
+  let templatePixels = [];
   let drawing = false;
+  let lastCheckTs = 0;
+
+  function buildTemplateLayer(tplId) {
+    tCtx.clearRect(0, 0, W, H);
+    tCtx.save();
+    tCtx.strokeStyle = 'rgba(100, 116, 139, 0.58)';
+    tCtx.lineWidth = 4;
+    tCtx.setLineDash([9, 7]);
+    strokeTemplatePaths(tCtx, tplId);
+    tCtx.restore();
+
+    tmCtx.clearRect(0, 0, W, H);
+    tmCtx.save();
+    tmCtx.strokeStyle = '#000000';
+    tmCtx.lineWidth = 8;
+    tmCtx.setLineDash([9, 7]);
+    strokeTemplatePaths(tmCtx, tplId);
+    tmCtx.restore();
+
+    templatePixels = extractMaskIndices(tmCtx, W, H, 80);
+  }
+
+  function composite() {
+    dCtx.clearRect(0, 0, W, H);
+    dCtx.fillStyle = '#ffffff';
+    dCtx.fillRect(0, 0, W, H);
+    dCtx.drawImage(tplCanvas, 0, 0);
+    dCtx.drawImage(userCanvas, 0, 0);
+  }
+
+  function updateCoverage(force = false) {
+    const now = performance.now();
+    if (!force && now - lastCheckTs < 120) return;
+    lastCheckTs = now;
+
+    coveragePct = measureCoveragePercent(uCtx, W, H, templatePixels, 60);
+    const ready = coveragePct >= 50;
+    covFill.style.width = `${Math.min(100, Math.round((coveragePct / 50) * 100))}%`;
+    covFill.classList.toggle('is-ready', ready);
+    covLabel.innerHTML = ready
+      ? `🎉 도안 점선 채우기: <strong>${coveragePct}%</strong> 달성! 이제 '작품 완성!' 버튼을 눌러 스티커를 받아요!`
+      : `도안 점선 채우기: <strong>${coveragePct}%</strong> (50% 이상 채우면 '작품 완성!'이 열려요!)`;
+    doneBtn.disabled = !ready;
+    doneBtn.textContent = ready ? '🎨 작품 완성! 스티커 받기' : `🎨 작품 완성! (${coveragePct}% / 50%)`;
+  }
 
   function saveSnapshot() {
     if (history.length > 20) history.shift();
-    history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    history.push(uCtx.getImageData(0, 0, W, H));
   }
 
-  function drawTemplate(tplId) {
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.save();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([7, 6]);
-
-    if (tplId === 'school') {
-      // School roof & building outline
-      ctx.strokeRect(180, 180, 360, 180);
-      ctx.beginPath();
-      ctx.moveTo(155, 180);
-      ctx.lineTo(360, 85);
-      ctx.lineTo(565, 180);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.strokeRect(320, 275, 80, 85);
-      ctx.strokeRect(215, 215, 70, 55);
-      ctx.strokeRect(435, 215, 70, 55);
-      ctx.beginPath();
-      ctx.arc(360, 145, 20, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (tplId === 'spring') {
-      // Rolling hills + sun + flower outlines
-      ctx.beginPath();
-      ctx.arc(100, 90, 42, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, 320);
-      ctx.quadraticCurveTo(180, 230, 380, 300);
-      ctx.quadraticCurveTo(560, 240, 720, 320);
-      ctx.stroke();
-      // Big flower center
-      ctx.beginPath();
-      ctx.arc(360, 210, 22, 0, Math.PI * 2);
-      ctx.stroke();
-      for (let a = 0; a < 6; a++) {
-        const rad = (a * Math.PI) / 3;
-        ctx.beginPath();
-        ctx.arc(360 + Math.cos(rad) * 38, 210 + Math.sin(rad) * 38, 18, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    } else if (tplId === 'rocket') {
-      // Rocket & planets outline
-      ctx.beginPath();
-      ctx.moveTo(360, 70);
-      ctx.quadraticCurveTo(420, 140, 415, 280);
-      ctx.lineTo(305, 280);
-      ctx.quadraticCurveTo(300, 140, 360, 70);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(360, 175, 26, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(140, 130, 42, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(580, 280, 34, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.restore();
+  function resetCanvasForTemplate(tplId) {
+    activeTemplate = tplId;
+    buildTemplateLayer(tplId);
+    uCtx.clearRect(0, 0, W, H);
     history.length = 0;
     saveSnapshot();
+    composite();
+    updateCoverage(true);
+    const fb = container.querySelector('#drawFb');
+    if (fb) fb.className = 'feedback-box hidden';
   }
 
-  drawTemplate('blank');
-
   function getPos(e) {
-    const rect = canvas.getBoundingClientRect();
+    const rect = displayCanvas.getBoundingClientRect();
     return {
-      x: ((e.clientX - rect.left) / rect.width) * canvas.width,
-      y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+      x: ((e.clientX - rect.left) / rect.width) * W,
+      y: ((e.clientY - rect.top) / rect.height) * H,
     };
   }
 
-  canvas.addEventListener('pointerdown', (e) => {
+  displayCanvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     saveSnapshot();
-    const p = getPos(e);
-    if (mode === 'stamp') {
-      ctx.font = '46px serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(activeStamp, p.x, p.y);
-      sound.playTap();
-      return;
-    }
-    canvas.setPointerCapture(e.pointerId);
+    displayCanvas.setPointerCapture(e.pointerId);
     drawing = true;
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = brushColor === '#ffffff' ? 26 : brushSize;
-    ctx.strokeStyle = brushColor;
-  });
-
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drawing || mode !== 'draw') return;
     const p = getPos(e);
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
+    uCtx.save();
+    uCtx.beginPath();
+    uCtx.moveTo(p.x, p.y);
+    uCtx.lineTo(p.x + 0.1, p.y + 0.1);
+    uCtx.lineCap = 'round';
+    uCtx.lineJoin = 'round';
+    if (activeCrayon === 'eraser') {
+      uCtx.globalCompositeOperation = 'destination-out';
+      uCtx.lineWidth = ERASER_BRUSH;
+      uCtx.strokeStyle = 'rgba(0,0,0,1)';
+    } else {
+      uCtx.globalCompositeOperation = 'source-over';
+      uCtx.lineWidth = NORMAL_BRUSH;
+      uCtx.strokeStyle = activeCrayon;
+    }
+    uCtx.stroke();
+    uCtx.restore();
+    composite();
+    updateCoverage(true);
   });
 
-  const stop = () => (drawing = false);
-  canvas.addEventListener('pointerup', stop);
-  canvas.addEventListener('pointercancel', stop);
+  displayCanvas.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    const p = getPos(e);
+    uCtx.save();
+    uCtx.lineCap = 'round';
+    uCtx.lineJoin = 'round';
+    if (activeCrayon === 'eraser') {
+      uCtx.globalCompositeOperation = 'destination-out';
+      uCtx.lineWidth = ERASER_BRUSH;
+      uCtx.strokeStyle = 'rgba(0,0,0,1)';
+    } else {
+      uCtx.globalCompositeOperation = 'source-over';
+      uCtx.lineWidth = NORMAL_BRUSH;
+      uCtx.strokeStyle = activeCrayon;
+    }
+    uCtx.lineTo(p.x, p.y);
+    uCtx.stroke();
+    uCtx.restore();
+    composite();
+    updateCoverage(false);
+  });
+
+  const stop = () => {
+    if (!drawing) return;
+    drawing = false;
+    updateCoverage(true);
+  };
+  displayCanvas.addEventListener('pointerup', stop);
+  displayCanvas.addEventListener('pointercancel', stop);
 
   container.querySelectorAll('[data-tpl]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      activeTemplate = btn.dataset.tpl;
       container.querySelectorAll('[data-tpl]').forEach((b) => b.classList.remove('is-active'));
       btn.classList.add('is-active');
       sound.playTap();
-      drawTemplate(activeTemplate);
+      resetCanvasForTemplate(btn.dataset.tpl);
     });
   });
 
   container.querySelectorAll('[data-crayon]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      mode = 'draw';
-      brushColor = btn.dataset.crayon;
-      container.querySelectorAll('[data-crayon]').forEach((b) => b.classList.remove('is-active'));
-      container.querySelectorAll('[data-stamp]').forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      sound.playTap();
-    });
-  });
-
-  container.querySelectorAll('[data-size]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      mode = 'draw';
-      brushSize = Number(btn.dataset.size);
-      container.querySelectorAll('[data-size]').forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      sound.playTap();
-    });
-  });
-
-  container.querySelectorAll('[data-stamp]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      mode = 'stamp';
-      activeStamp = btn.dataset.stamp;
-      container.querySelectorAll('[data-stamp]').forEach((b) => b.classList.remove('is-active'));
+      activeCrayon = btn.dataset.crayon;
       container.querySelectorAll('[data-crayon]').forEach((b) => b.classList.remove('is-active'));
       btn.classList.add('is-active');
       sound.playTap();
@@ -1617,29 +1747,37 @@ export function renderDrawingPad(container, { unit, color, onComplete }) {
     if (history.length > 0) {
       sound.playTap();
       const prev = history.pop();
-      ctx.putImageData(prev, 0, 0);
+      uCtx.putImageData(prev, 0, 0);
+      composite();
+      updateCoverage(true);
     }
   });
 
   container.querySelector('#btnClearDraw').addEventListener('click', () => {
     sound.playTap();
-    drawTemplate(activeTemplate);
+    saveSnapshot();
+    uCtx.clearRect(0, 0, W, H);
+    composite();
+    updateCoverage(true);
   });
 
   container.querySelector('#btnSaveDraw').addEventListener('click', () => {
     sound.playCorrect();
     const link = document.createElement('a');
     link.download = '새싹학교-내그림.png';
-    link.href = canvas.toDataURL('image/png');
+    link.href = displayCanvas.toDataURL('image/png');
     link.click();
   });
 
-  container.querySelector('#btnDoneDraw').addEventListener('click', () => {
+  doneBtn.addEventListener('click', () => {
+    if (coveragePct < 50) return;
     sound.playFanfare();
     sound.speak('정말 멋진 작품이에요! 꼬마 화가 스티커를 받았어요!', { force: true });
     onComplete({ unitId: unit.id, stars: 3, sticker: unit.sticker });
     const fb = container.querySelector('#drawFb');
     fb.className = 'feedback-box is-good';
-    fb.textContent = '🎉 우와! 정말 멋진 작품이에요! 🎨 꼬마 화가 스티커를 받았어요!';
+    fb.textContent = `🎉 우와! 도안을 ${coveragePct}%나 멋지게 채웠어요! 🎨 꼬마 화가 스티커를 받았어요!`;
   });
+
+  resetCanvasForTemplate(activeTemplate);
 }

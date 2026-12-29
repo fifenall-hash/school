@@ -1,4 +1,4 @@
-const CACHE_NAME = 'school-1-1-pwa-v3';
+const CACHE_NAME = 'school-1-1-pwa-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const APP_SHELL = [
   './js/data/people.js',
   './js/data/korea.js',
   './js/data/explore.js',
+  './js/data/coding.js',
   './js/data/joy.js',
   './icons/icon-192.png',
   './icons/icon-512.png',

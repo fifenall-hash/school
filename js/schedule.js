@@ -1,10 +1,9 @@
 /**
  * 새싹학교 1-1 — 1학기 16주 80일 진짜 학교 시간표 스케줄러
  *
- * 실제 초등학교 1학년 1학기(3월~7월, 16주 × 주 5일 = 80일) 진도에 맞춰
- * 매일 1교시(국어) · 2교시(수학) · 3교시(통합교과) · 4교시(즐거운 생활/체험)를
- * 골고루 구성하며, 1일차~80일차를 순서대로 마치면 전 교과 474개 정선 문항과
- * 모든 체험 활동을 빠짐없이 100% 완주할 수 있습니다.
+ * 1일차~80일차를 순서대로 마치면 전 교과 550개 정선 문항
+ * (객관식 + 국어 글자 조합 + 한글 따라 쓰기 포함)과
+ * 코딩·실로폰·도화지 체험 활동을 빠짐없이 100% 완주할 수 있습니다.
  */
 
 import { findUnit } from './curriculum.js';
@@ -14,31 +13,25 @@ export const DAYS_PER_WEEK = 5;
 export const TOTAL_DAYS = TOTAL_WEEKS * DAYS_PER_WEEK; // 80 school days
 
 export const WEEK_THEMES = [
-  { week: 1, month: '3월', title: '두근두근 입학! 학교 탐방과 모음자', integrated: '학교 1-1', labUnitId: 'ko-8', labHint: '✍️ 한글 따라 쓰기 칠판 (모음자)' },
-  { week: 2, month: '3월', title: '우리 학교 공간과 9까지의 수', integrated: '학교 1-1', labUnitId: 'jy-1', labHint: '🎵 무지개 실로폰 (학교종이 땡땡땡)' },
-  { week: 3, month: '3월', title: '함께 지키는 교실 약속과 자음자', integrated: '학교 1-1', labUnitId: 'ko-8', labHint: '✍️ 한글 따라 쓰기 칠판 (자음자)' },
-  { week: 4, month: '4월', title: '안전한 등하굣길과 여러 가지 모양', integrated: '학교 1-1', labUnitId: 'jy-2', labHint: '🖍️ 새싹 도화지 (우리 학교 그리기)' },
-  { week: 5, month: '4월', title: '사랑하는 우리 가족과 자음자 마무리', integrated: '사람들 1-1', labUnitId: 'ko-3', labHint: '🧩 글자 조합 연구소 (자음+모음)' },
-  { week: 6, month: '4월', title: '이웃 배려 예절과 받침 없는 낱말', integrated: '사람들 1-1', labUnitId: 'jy-1', labHint: '🎵 무지개 실로폰 (나비야)' },
-  { week: 7, month: '5월', title: '고마운 동네 이웃과 덧셈·뺄셈 시작', integrated: '사람들 1-1', labUnitId: 'ko-3', labHint: '🧩 글자 조합 연구소 (낱말 미션)' },
-  { week: 8, month: '5월', title: '우리 동네 직업과 낱말 친해지기', integrated: '사람들 1-1', labUnitId: 'jy-2', labHint: '🖍️ 새싹 도화지 (봄 꽃동산)' },
-  { week: 9, month: '5월', title: '태극기·무궁화와 받침 글자 읽기', integrated: '우리나라 1-1', labUnitId: 'ko-8', labHint: '✍️ 한글 따라 쓰기 칠판 (기초 글자)' },
-  { week: 10, month: '6월', title: '한복·한옥 전통문화와 덧셈·뺄셈 탄탄', integrated: '우리나라 1-1', labUnitId: 'jy-1', labHint: '🎵 무지개 실로폰 (반짝반짝 작은 별)' },
-  { week: 11, month: '6월', title: '신나는 전통놀이와 길이·무게 비교', integrated: '우리나라 1-1', labUnitId: 'jy-1', labHint: '🎵 무지개 실로폰 (떴다 떴다 비행기)' },
-  { week: 12, month: '6월', title: '소중한 우리 땅 독도와 바른 인사말', integrated: '우리나라 1-1', labUnitId: 'ko-8', labHint: '✍️ 한글 따라 쓰기 칠판 (1학기 낱말)' },
-  { week: 13, month: '6월', title: '봄·여름 동식물 관찰과 넓이·들이 비교', integrated: '탐험 1-1', labUnitId: 'ex-4', labHint: '🤖 언플러그드 코딩 (1~4단계)' },
-  { week: 14, month: '7월', title: '지구 지키기와 50까지의 수 시작', integrated: '탐험 1-1', labUnitId: 'jy-1', labHint: '🎵 무지개 실로폰 (곰 세 마리·산토끼)' },
-  { week: 15, month: '7월', title: '생활 과학 탐험과 또박또박 읽기', integrated: '탐험 1-1', labUnitId: 'ex-4', labHint: '🤖 언플러그드 코딩 (5~8단계)' },
-  { week: 16, month: '7월', title: '1학기 총정리! 50까지의 수와 코딩 완주', integrated: '탐험 1-1', labUnitId: 'ex-4', labHint: '🤖 언플러그드 코딩 (9~10단계) & 🚀 우주 그리기' },
+  { week: 1, month: '3월', title: '두근두근 입학! 학교 탐방과 모음자', integrated: '학교 1-1', labUnitId: 'jy-1', labHint: '🎵 무지개 실로폰 (학교종이 땡땡땡)' },
+  { week: 2, month: '3월', title: '교실 약속 익히기와 9까지의 수', integrated: '학교 1-1', labUnitId: 'jy-2', labHint: '🖍️ 새싹 도화지 (우리 학교 그리기)' },
+  { week: 3, month: '3월', title: '안전한 등하굣길과 자음자 시작', integrated: '학교 1-1', labUnitId: 'cd-1', labHint: '🤖 코딩 기초 길찾기 (1~2단계)' },
+  { week: 4, month: '4월', title: '학교 안전 마무리 · 인사말과 여러 가지 모양', integrated: '학교 · 사람들', labUnitId: 'jy-1', labHint: '🎵 무지개 실로폰 (나비야)' },
+  { week: 5, month: '4월', title: '반갑게 인사해요 & 자음자 놀이', integrated: '사람들 1-1', labUnitId: 'cd-1', labHint: '🤖 코딩 기초 길찾기 (3~4단계)' },
+  { week: 6, month: '4월', title: '사랑하는 우리 가족과 글자 만들기', integrated: '사람들 1-1', labUnitId: 'jy-2', labHint: '🖍️ 새싹 도화지 (봄 꽃동산)' },
+  { week: 7, month: '5월', title: '다정한 이웃 예절과 덧셈·뺄셈 시작', integrated: '사람들 1-1', labUnitId: 'jy-1', labHint: '🎵 무지개 실로폰 (반짝반짝 작은 별)' },
+  { week: 8, month: '5월', title: '우리 동네 고마운 직업과 글자 조합', integrated: '사람들 1-1', labUnitId: 'jy-2', labHint: '🖍️ 새싹 도화지 (예쁜 나비)' },
+  { week: 9, month: '5월', title: '태극기·무궁화와 받침 없는 낱말', integrated: '우리나라 1-1', labUnitId: 'cd-2', labHint: '🚀 코딩 심화 길찾기 (5~6단계)' },
+  { week: 10, month: '6월', title: '전통문화·명절과 덧셈·뺄셈 탄탄', integrated: '우리나라 1-1', labUnitId: 'jy-1', labHint: '🎵 무지개 실로폰 (떴다 떴다 비행기)' },
+  { week: 11, month: '6월', title: '전통놀이와 길이·무게 비교하기', integrated: '우리나라 1-1', labUnitId: 'cd-2', labHint: '🚀 코딩 심화 길찾기 (7~8단계)' },
+  { week: 12, month: '6월', title: '소중한 우리 땅 독도와 받침 있는 낱말', integrated: '우리나라 1-1', labUnitId: 'jy-1', labHint: '🎵 무지개 실로폰 (곰 세 마리)' },
+  { week: 13, month: '6월', title: '봄·여름 동식물 관찰과 넓이·들이 비교', integrated: '탐험 1-1', labUnitId: 'jy-2', labHint: '🖍️ 새싹 도화지 (우주 탐험)' },
+  { week: 14, month: '7월', title: '날씨·지구 지키기와 50까지의 수', integrated: '탐험 1-1', labUnitId: 'jy-1', labHint: '🎵 무지개 실로폰 (산토끼)' },
+  { week: 15, month: '7월', title: '생활 과학 탐험과 또박또박 읽기', integrated: '탐험 1-1', labUnitId: 'cd-2', labHint: '🚀 코딩 심화 길찾기 (9단계)' },
+  { week: 16, month: '7월', title: '1학기 총정리! 50까지의 수와 10단계 코딩', integrated: '탐험 1-1', labUnitId: 'cd-2', labHint: '🚀 코딩 심화 길찾기 (10단계 완주)' },
 ];
 
-/**
- * Splits a list of items across `numDays` consecutively, guaranteeing every
- * single item is placed in order. If total slots exceed item count (e.g. for
- * weekly review), wraps cleanly over the unit's questions as review items.
- */
 function buildTrackPlan(segments) {
-  // Returns array of length TOTAL_DAYS; each entry = array of { unitId, qIndex, isReview, useGenerator }
   const plan = Array.from({ length: TOTAL_DAYS }, () => []);
 
   for (const seg of segments) {
@@ -47,7 +40,6 @@ function buildTrackPlan(segments) {
     const numDays = seg.endDay - seg.startDay + 1;
 
     if (seg.mode === 'exact-spread') {
-      // Spread totalQ evenly across numDays (each day gets floor or ceil items, 100% exact coverage)
       let cursor = 0;
       for (let d = 0; d < numDays; d++) {
         const remainDays = numDays - d;
@@ -64,8 +56,6 @@ function buildTrackPlan(segments) {
         }
       }
     } else if (seg.mode === 'fixed-per-day') {
-      // Fixed `perDay` slots each day; exhausts all curated questions first, then fills remaining slots
-      // either with procedural generator (for Math) or spaced review (for Korean)
       let cursor = 0;
       for (let d = 0; d < numDays; d++) {
         for (let k = 0; k < seg.perDay; k++) {
@@ -85,7 +75,6 @@ function buildTrackPlan(segments) {
               useGenerator: true,
             });
           } else {
-            // Spaced review of earlier questions in the same unit
             const reviewIdx = (cursor - totalQ) % totalQ;
             plan[seg.startDay - 1 + d].push({
               unitId: seg.unitId,
@@ -102,14 +91,14 @@ function buildTrackPlan(segments) {
   return plan;
 }
 
-// 1교시 국어 트랙 (80일 × 2문항 = 160슬롯, 원본 136문항 100% 순차 포함 + 단원 마무리 복습 24문항)
+// 1교시 국어 트랙 (192문항 전체 100% 순차 포함: 객관식 + 글자 조합 + 한글 쓰기)
 const KOREAN_SEGMENTS = [
-  { unitId: 'ko-1', startDay: 1, endDay: 13, mode: 'fixed-per-day', perDay: 2, fallback: 'review' },
-  { unitId: 'ko-2', startDay: 14, endDay: 27, mode: 'fixed-per-day', perDay: 2, fallback: 'review' },
-  { unitId: 'ko-4', startDay: 28, endDay: 40, mode: 'fixed-per-day', perDay: 2, fallback: 'review' },
-  { unitId: 'ko-5', startDay: 41, endDay: 55, mode: 'fixed-per-day', perDay: 2, fallback: 'review' },
-  { unitId: 'ko-6', startDay: 56, endDay: 67, mode: 'fixed-per-day', perDay: 2, fallback: 'review' },
-  { unitId: 'ko-7', startDay: 68, endDay: 80, mode: 'fixed-per-day', perDay: 2, fallback: 'review' },
+  { unitId: 'ko-1', startDay: 1, endDay: 13, mode: 'exact-spread' },  // 32문항 (모음자 22 + 쓰기 10)
+  { unitId: 'ko-2', startDay: 14, endDay: 29, mode: 'exact-spread' }, // 38문항 (자음자 24 + 쓰기 14)
+  { unitId: 'ko-3', startDay: 30, endDay: 43, mode: 'exact-spread' }, // 34문항 (글자조합 20 + 기초쓰기 14)
+  { unitId: 'ko-4', startDay: 44, endDay: 55, mode: 'exact-spread' }, // 30문항 (받침없는낱말 22 + 쓰기 8)
+  { unitId: 'ko-5', startDay: 56, endDay: 70, mode: 'exact-spread' }, // 36문항 (받침낱말 26 + 쓰기 10)
+  { unitId: 'ko-6', startDay: 71, endDay: 80, mode: 'exact-spread' }, // 22문항 (또박또박 읽기)
 ];
 
 // 2교시 수학 트랙 (80일 × 2문항 = 160슬롯, 단원당 16일: 20정선 문항 100% + 12동적 복습 문항)
@@ -121,33 +110,34 @@ const MATH_SEGMENTS = [
   { unitId: 'ma-5', startDay: 65, endDay: 80, mode: 'fixed-per-day', perDay: 2, fallback: 'generator' },
 ];
 
-// 3교시 통합교과 트랙 (학교 → 사람들 → 우리나라 → 탐험, 총 218문항 100% 순차 배정)
+// 3교시 통합교과 트랙 (학교 56 + 사람들 74 + 우리나라 54 + 탐험 54 = 238문항 100% 순차 배정)
 const INTEGRATED_SEGMENTS = [
-  // 1~4주: 학교 1-1 (56문항)
+  // 학교 1-1 (Days 1–19, 56문항)
   { unitId: 'sc-1', startDay: 1, endDay: 6, mode: 'exact-spread' },
   { unitId: 'sc-2', startDay: 7, endDay: 12, mode: 'exact-spread' },
-  { unitId: 'sc-3', startDay: 13, endDay: 20, mode: 'exact-spread' },
-  // 5~8주: 사람들 1-1 (54문항)
-  { unitId: 'pp-1', startDay: 21, endDay: 26, mode: 'exact-spread' },
-  { unitId: 'pp-2', startDay: 27, endDay: 33, mode: 'exact-spread' },
-  { unitId: 'pp-3', startDay: 34, endDay: 40, mode: 'exact-spread' },
-  // 9~12주: 우리나라 1-1 (54문항)
-  { unitId: 'kr-1', startDay: 41, endDay: 46, mode: 'exact-spread' },
-  { unitId: 'kr-2', startDay: 47, endDay: 53, mode: 'exact-spread' },
-  { unitId: 'kr-3', startDay: 54, endDay: 60, mode: 'exact-spread' },
-  // 13~16주: 탐험 1-1 (54문항)
-  { unitId: 'ex-1', startDay: 61, endDay: 66, mode: 'exact-spread' },
-  { unitId: 'ex-2', startDay: 67, endDay: 73, mode: 'exact-spread' },
-  { unitId: 'ex-3', startDay: 74, endDay: 80, mode: 'exact-spread' },
+  { unitId: 'sc-3', startDay: 13, endDay: 19, mode: 'exact-spread' },
+  // 사람들 1-1 (Days 20–44, 74문항: 인사 20 + 가족 18 + 이웃 18 + 직업 18)
+  { unitId: 'pp-1', startDay: 20, endDay: 26, mode: 'exact-spread' },
+  { unitId: 'pp-2', startDay: 27, endDay: 32, mode: 'exact-spread' },
+  { unitId: 'pp-3', startDay: 33, endDay: 38, mode: 'exact-spread' },
+  { unitId: 'pp-4', startDay: 39, endDay: 44, mode: 'exact-spread' },
+  // 우리나라 1-1 (Days 45–62, 54문항)
+  { unitId: 'kr-1', startDay: 45, endDay: 50, mode: 'exact-spread' },
+  { unitId: 'kr-2', startDay: 51, endDay: 56, mode: 'exact-spread' },
+  { unitId: 'kr-3', startDay: 57, endDay: 62, mode: 'exact-spread' },
+  // 탐험 1-1 (Days 63–80, 54문항)
+  { unitId: 'ex-1', startDay: 63, endDay: 68, mode: 'exact-spread' },
+  { unitId: 'ex-2', startDay: 69, endDay: 74, mode: 'exact-spread' },
+  { unitId: 'ex-3', startDay: 75, endDay: 80, mode: 'exact-spread' },
 ];
 
-// 4교시 즐거운 생활 트랙 (20문항을 16주 전체에 4일 간격으로 100% 균등 배정: 4, 8, 12, ..., 80일차)
+// 4교시 즐거운 생활 트랙 (20문항을 4일 간격으로 100% 균등 배정)
 function buildJoyTrack() {
   const plan = Array.from({ length: TOTAL_DAYS }, () => []);
   const found = findUnit('jy-3');
   const totalQ = found?.unit?.questions?.length || 0;
   for (let i = 0; i < totalQ; i++) {
-    const dayIdx = Math.min(TOTAL_DAYS - 1, (i + 1) * 4 - 1); // 0-based: 3, 7, 11, ..., 79
+    const dayIdx = Math.min(TOTAL_DAYS - 1, (i + 1) * 4 - 1);
     plan[dayIdx].push({
       unitId: 'jy-3',
       qIndex: i,
@@ -172,9 +162,6 @@ function getTracks() {
   return _cachedTracks;
 }
 
-/**
- * Returns lightweight metadata for any school day (1..80) for the 16-week timetable UI.
- */
 export function getDayPlanMeta(dayNumber) {
   const clamped = Math.max(1, Math.min(TOTAL_DAYS, Number(dayNumber) || 1));
   const idx = clamped - 1;
@@ -224,10 +211,6 @@ export function getDayPlanMeta(dayNumber) {
   };
 }
 
-/**
- * Builds the executable quiz unit for a specific school day (1..80),
- * preserving exact source unit & question index so mastery syncs automatically!
- */
 export function buildSchoolDayMission(dayNumber) {
   const meta = getDayPlanMeta(dayNumber);
   const idx = meta.dayNumber - 1;
@@ -287,9 +270,6 @@ export function buildSchoolDayMission(dayNumber) {
   };
 }
 
-/**
- * Returns the next incomplete day number (1..80). If all 80 days are done, returns 80.
- */
 export function getNextSchoolDay(completedDays = []) {
   const doneSet = new Set(completedDays);
   for (let d = 1; d <= TOTAL_DAYS; d++) {
@@ -298,9 +278,6 @@ export function getNextSchoolDay(completedDays = []) {
   return TOTAL_DAYS;
 }
 
-/**
- * Returns all 16 weeks grouped with their 5 day metadata entries for the roadmap UI.
- */
 export function getSemesterRoadmap() {
   return WEEK_THEMES.map((w) => {
     const startDay = (w.week - 1) * DAYS_PER_WEEK + 1;
