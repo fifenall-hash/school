@@ -1,4 +1,4 @@
-const CACHE_NAME = 'school-1-1-pwa-v2';
+const CACHE_NAME = 'school-1-1-pwa-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const APP_SHELL = [
   './css/styles.css',
   './js/app.js',
   './js/curriculum.js',
+  './js/schedule.js',
   './js/activities.js',
   './js/sound.js',
   './js/pwa.js',

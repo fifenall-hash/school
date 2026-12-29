@@ -1787,6 +1787,249 @@ button {
   text-align: center;
 }
 
+/* Today Timetable Strip inside Hero */
+.today-timetable {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tt-slot {
+  background: rgba(255, 255, 255, 0.22);
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  border-radius: 12px;
+  padding: 6px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.tt-period {
+  background: rgba(255, 255, 255, 0.28);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.tt-cnt {
+  opacity: 0.9;
+  font-size: 0.78rem;
+}
+
+.tt-lab {
+  background: rgba(254, 240, 138, 0.24);
+  border-color: rgba(254, 240, 138, 0.65);
+}
+
+/* Period Progress Bar inside School Day Quiz */
+.period-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1.5px dashed var(--border);
+}
+
+.period-pill {
+  flex: 1 1 115px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 2px solid var(--border);
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.period-pill.is-now {
+  background: #ffffff;
+  border-color: var(--p-color);
+  color: var(--p-color);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  transform: scale(1.03);
+}
+
+.period-pill.is-done {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.unit-sub-crumb {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.lab-recommend-card {
+  margin: 0 auto 20px;
+  max-width: 520px;
+  background: #f0f9ff;
+  border: 2px solid #7dd3fc;
+  border-radius: 18px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  text-align: left;
+}
+
+.lab-recommend-title {
+  font-weight: 800;
+  font-size: 0.98rem;
+  margin-top: 4px;
+  color: #0c4a6e;
+}
+
+.grad-banner {
+  margin: 0 auto 20px;
+  max-width: 540px;
+  background: linear-gradient(135deg, #fef9c3, #dcfce7);
+  border: 3px solid #f59e0b;
+  border-radius: 20px;
+  padding: 18px;
+}
+
+.grad-emoji {
+  font-size: 2.5rem;
+}
+
+.grad-banner h4 {
+  margin: 6px 0 4px;
+  font-size: 1.15rem;
+  color: #78350f;
+}
+
+.grad-banner p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #334155;
+  font-weight: 700;
+}
+
+/* 16-Week 80-Day Semester Roadmap */
+.roadmap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.week-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.week-card.is-week-done {
+  border-color: #86efac;
+  background: #f7fef9;
+}
+
+.week-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.week-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.week-count {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0284c7;
+}
+
+.week-title {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
+.week-curriculum-line {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.week-lab-btn {
+  font-size: 0.82rem;
+  padding: 7px 12px;
+}
+
+.day-pills-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.day-pill {
+  background: #f8fafc;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 8px;
+  text-align: center;
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+
+.day-pill:hover {
+  transform: translateY(-2px);
+  border-color: #0ea5e9;
+}
+
+.day-pill.is-done {
+  background: #dcfce7;
+  border-color: #4ade80;
+  color: #14532d;
+}
+
+.day-pill.is-next {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0c4a6e;
+  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.22);
+}
+
+.day-pill-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.94rem;
+}
+
+.day-pill-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .day-pills-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* Responsive */
 @media (max-width: 720px) {
   .hero-card {

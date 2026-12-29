@@ -303,10 +303,22 @@ const ROUND_SIZE = 8;
 
 export function renderQuizActivity(
   container,
-  { unit, color, solvedIndices = [], onSolveQuestion, onComplete, onBack }
+  {
+    unit,
+    color,
+    solvedIndices = [],
+    onSolveQuestion,
+    onComplete,
+    onBack,
+    onNextDay,
+    onLaunchLab,
+    onOpenRoadmap,
+    completedDaysCount = 0,
+  }
 ) {
   const bank = unit.questions || [];
   const hasGenerator = typeof unit.generateQuestions === 'function';
+  const isSchoolDay = !!unit.isSchoolDay;
   let solvedSet = new Set(solvedIndices);
   let sessionMode = 'curated'; // 'curated' | 'infinite'
   let sessionQuestions = [];
@@ -317,14 +329,18 @@ export function renderQuizActivity(
 
   function pickCuratedRound() {
     sessionMode = 'curated';
-    const tagged = bank.map((q, origIdx) => ({ ...q, _origIdx: origIdx }));
-    if (tagged.length <= ROUND_SIZE) {
-      sessionQuestions = shuffleArray(tagged).map(prepareQuestionChoices);
+    if (unit.keepSessionOrder) {
+      sessionQuestions = bank.map((q) => prepareQuestionChoices({ ...q }));
     } else {
-      const unseen = shuffleArray(tagged.filter((q) => !solvedSet.has(q._origIdx)));
-      const seen = shuffleArray(tagged.filter((q) => solvedSet.has(q._origIdx)));
-      const chosen = [...unseen, ...seen].slice(0, ROUND_SIZE);
-      sessionQuestions = chosen.map(prepareQuestionChoices);
+      const tagged = bank.map((q, origIdx) => ({ ...q, _origIdx: origIdx, _sourceUnitId: unit.id }));
+      if (tagged.length <= ROUND_SIZE) {
+        sessionQuestions = shuffleArray(tagged).map(prepareQuestionChoices);
+      } else {
+        const unseen = shuffleArray(tagged.filter((q) => !solvedSet.has(q._origIdx)));
+        const seen = shuffleArray(tagged.filter((q) => solvedSet.has(q._origIdx)));
+        const chosen = [...unseen, ...seen].slice(0, ROUND_SIZE);
+        sessionQuestions = chosen.map(prepareQuestionChoices);
+      }
     }
     idx = 0;
     firstTryCorrect = 0;
@@ -343,15 +359,34 @@ export function renderQuizActivity(
     locked = false;
 
     const pct = Math.round((idx / sessionQuestions.length) * 100);
+    const activeAccent = q.periodColor || color;
     const masteryBadge =
       sessionMode === 'infinite'
         ? `<span class="mini-pill is-inf">♾️ 무한 새 문제 연습</span>`
-        : bank.length > ROUND_SIZE
+        : !isSchoolDay && bank.length > ROUND_SIZE
         ? `<span class="mini-pill">단원 정복 ${solvedSet.size}/${bank.length}문제</span>`
         : '';
 
+    const periodBarHtml =
+      isSchoolDay && Array.isArray(unit.periods)
+        ? `<div class="period-strip" aria-label="오늘의 시간표 진행">
+            ${unit.periods
+              .map((p) => {
+                const isNow = q.periodNum === p.period;
+                const isDone = q.periodNum > p.period;
+                return `
+                  <div class="period-pill ${isNow ? 'is-now' : isDone ? 'is-done' : ''}" style="--p-color:${p.color}">
+                    <span>${isDone ? '✅' : `${p.period}교시`}</span>
+                    <strong>${p.subjectIcon} ${escapeHtml(p.subjectTitle)}</strong>
+                  </div>`;
+              })
+              .join('')}
+          </div>`
+        : '';
+
     container.innerHTML = `
-      <div class="activity-card" style="--accent:${color}">
+      <div class="activity-card" style="--accent:${activeAccent}">
+        ${periodBarHtml}
         ${
           hasGenerator
             ? `<div class="mode-switch-bar">
@@ -368,7 +403,8 @@ export function renderQuizActivity(
         <div class="quiz-progress-wrap">
           <div class="quiz-progress-meta">
             <span>
-              ${q.subjectBadge ? `<span class="mini-pill">${escapeHtml(q.subjectBadge)}</span> ` : ''}
+              ${q.subjectBadge ? `<span class="mini-pill is-period" style="background:${activeAccent}18;color:${activeAccent};">${escapeHtml(q.subjectBadge)}</span> ` : ''}
+              ${q.unitBadge ? `<span class="unit-sub-crumb">${escapeHtml(q.unitBadge)}</span> ` : ''}
               ${masteryBadge}
               문제 <strong>${idx + 1}</strong> / ${sessionQuestions.length}
             </span>
@@ -429,9 +465,10 @@ export function renderQuizActivity(
         if (picked === q.answer) {
           locked = true;
           if (!hadWrongThisQ) firstTryCorrect += 1;
-          if (typeof q._origIdx === 'number' && q._origIdx >= 0) {
-            solvedSet.add(q._origIdx);
-            onSolveQuestion?.(unit.id, q._origIdx);
+          const targetUnitId = q._sourceUnitId || unit.id;
+          if (typeof q._origIdx === 'number' && q._origIdx >= 0 && targetUnitId) {
+            if (targetUnitId === unit.id) solvedSet.add(q._origIdx);
+            onSolveQuestion?.(targetUnitId, q._origIdx);
           }
           btn.classList.add('is-correct');
           sound.playCorrect();
@@ -472,21 +509,36 @@ export function renderQuizActivity(
     const remaining = Math.max(0, bank.length - solvedSet.size);
 
     sound.playFanfare();
-    sound.speak(`우와! ${unit.title} 세트를 완료했어요! 별 ${stars}개를 받았어요!`);
-    onComplete({ unitId: unit.id, stars, sticker: unit.sticker });
+    sound.speak(
+      isSchoolDay
+        ? `우와! ${unit.title} 수업을 멋지게 마쳤어요! 별 ${stars}개를 받았어요!`
+        : `우와! ${unit.title} 세트를 완료했어요! 별 ${stars}개를 받았어요!`
+    );
+    onComplete({ unitId: unit.id, dayNumber: unit.dayNumber, stars, sticker: unit.sticker });
+
+    const isGraduated = isSchoolDay && (unit.dayNumber === 80 || completedDaysCount + 1 >= 80);
 
     container.innerHTML = `
       <div class="activity-card summary-card" style="--accent:${color}">
         <div class="summary-stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
-        <h3 class="summary-title">참 잘했어요! 학습 완료!</h3>
+        <h3 class="summary-title">${isSchoolDay ? `🎉 ${escapeHtml(unit.title)} 수업 완료!` : '참 잘했어요! 학습 완료!'}</h3>
         <p class="summary-sub">
-          ${escapeHtml(unit.title)} — 첫 시도 정답 ${firstTryCorrect} / ${sessionQuestions.length}문제
+          ${escapeHtml(isSchoolDay ? unit.desc : unit.title)} — 첫 시도 정답 ${firstTryCorrect} / ${sessionQuestions.length}문제
           ${
-            sessionMode === 'curated' && bank.length > ROUND_SIZE
+            !isSchoolDay && sessionMode === 'curated' && bank.length > ROUND_SIZE
               ? `<br/><strong>전체 문항 정복: ${solvedSet.size} / ${bank.length}문제</strong>${remaining > 0 ? ` (새 문제 ${remaining}개 남음!)` : ' 🎉 이 단원의 모든 문제를 정복했어요!'}`
               : ''
           }
         </p>
+        ${
+          isGraduated
+            ? `<div class="grad-banner">
+                <div class="grad-emoji">🎓🏆🎉</div>
+                <h4>축하합니다! 초등학교 1학년 1학기 80일 전 과정 완주!</h4>
+                <p>국어 · 수학 · 학교 · 사람들 · 우리나라 · 탐험 · 즐거운 생활을 모두 해냈어요!</p>
+              </div>`
+            : ''
+        }
         ${
           unit.sticker
             ? `<div class="sticker-earned">
@@ -498,10 +550,30 @@ export function renderQuizActivity(
               </div>`
             : ''
         }
+        ${
+          isSchoolDay && unit.labUnitId && onLaunchLab
+            ? `<div class="lab-recommend-card">
+                <div>
+                  <div class="mini-pill">오늘의 4교시 추천 체험</div>
+                  <div class="lab-recommend-title">${escapeHtml(unit.labHint)}</div>
+                </div>
+                <button type="button" class="btn-secondary" id="btnLaunchTodayLab">체험하러 가기 ➡️</button>
+              </div>`
+            : ''
+        }
         <div class="summary-actions">
-          <button type="button" class="btn-primary" id="btnMoreRound">
-            ${remaining > 0 ? `✨ 새 문제 ${Math.min(ROUND_SIZE, remaining)}개 더 풀기` : '🔄 새 라운드 도전하기'}
-          </button>
+          ${
+            isSchoolDay && unit.dayNumber < 80 && onNextDay
+              ? `<button type="button" class="btn-primary" id="btnGoNextDay">🏫 다음 날 (${unit.dayNumber + 1}일차) 바로 하기 ➡️</button>`
+              : `<button type="button" class="btn-primary" id="btnMoreRound">
+                  ${!isSchoolDay && remaining > 0 ? `✨ 새 문제 ${Math.min(ROUND_SIZE, remaining)}개 더 풀기` : '🔄 한 번 더 도전하기'}
+                </button>`
+          }
+          ${
+            isSchoolDay && onOpenRoadmap
+              ? `<button type="button" class="btn-secondary" id="btnSummaryRoadmap">📅 16주 시간표 보기</button>`
+              : ''
+          }
           ${
             hasGenerator
               ? `<button type="button" class="btn-secondary" id="btnInfMore">♾️ 무한 랜덤 연습</button>`
@@ -512,7 +584,19 @@ export function renderQuizActivity(
       </div>
     `;
 
-    container.querySelector('#btnMoreRound').addEventListener('click', () => {
+    container.querySelector('#btnLaunchTodayLab')?.addEventListener('click', () => {
+      sound.playTap();
+      onLaunchLab(unit.labUnitId);
+    });
+    container.querySelector('#btnGoNextDay')?.addEventListener('click', () => {
+      sound.playTap();
+      onNextDay(unit.dayNumber + 1);
+    });
+    container.querySelector('#btnSummaryRoadmap')?.addEventListener('click', () => {
+      sound.playTap();
+      onOpenRoadmap();
+    });
+    container.querySelector('#btnMoreRound')?.addEventListener('click', () => {
       sound.playTap();
       if (sessionMode === 'infinite') pickInfiniteRound();
       else pickCuratedRound();

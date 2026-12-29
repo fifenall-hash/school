@@ -32,10 +32,18 @@ export const ALL_STICKERS = [
   {
     id: 'st-daily',
     emoji: '🌟',
-    name: '매일 5분 왕관',
-    subjectTitle: '오늘의 미션',
-    unitTitle: '오늘의 5분 종합 미션 완료',
+    name: '매일 등교 왕관',
+    subjectTitle: '오늘의 학교 시간표',
+    unitTitle: '오늘의 학교 수업 완료',
     color: '#f59e0b',
+  },
+  {
+    id: 'st-graduate',
+    emoji: '🎓',
+    name: '1학년 1학기 수료왕',
+    subjectTitle: '1학기 80일 완주',
+    unitTitle: '16주 80일 전 교과 완주!',
+    color: '#0ea5e9',
   },
 ];
 
