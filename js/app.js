@@ -1,10 +1,11 @@
 /**
  * 새싹학교 1-1 — 메인 앱 컨트롤러
- * 1학기 16주 80일 진짜 학교 시간표 + 전 교과 자유 학습 + 문항 정복 동기화
+ * 1학기 12주 60일 전 과목 완성 학교 시간표 + 8개 교과 자유 학습 + 840문항 정복 동기화
  */
 
 import { SUBJECTS, ALL_STICKERS, findSubject, findUnit, buildDailyMission, getTotalQuestionCount } from './curriculum.js';
 import {
+  TOTAL_WEEKS,
   TOTAL_DAYS,
   getDayPlanMeta,
   buildSchoolDayMission,
@@ -13,14 +14,13 @@ import {
 } from './schedule.js';
 import {
   renderQuizActivity,
-  renderCodingMaze,
   renderXylophone,
-  renderDrawingPad,
+  renderRichIcon,
 } from './activities.js';
 import { sound } from './sound.js';
 import { PWAManager } from './pwa.js';
 
-const STORAGE_KEY = 'school11_progress_v2';
+const STORAGE_KEY = 'school11_progress_v3';
 
 function escapeHtml(str) {
   return String(str)
@@ -59,11 +59,19 @@ class SchoolApp {
 
   _loadProgress() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('school11_progress_v1') || '{}');
+      const parsed = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem('school11_progress_v2') ||
+          localStorage.getItem('school11_progress_v1') ||
+          '{}'
+      );
+      const validDays = Array.isArray(parsed.completedSchoolDays)
+        ? parsed.completedSchoolDays.filter((d) => typeof d === 'number' && d >= 1 && d <= TOTAL_DAYS)
+        : [];
       return {
         starsByUnit: parsed.starsByUnit || {},
         solvedByUnit: parsed.solvedByUnit || {},
-        completedSchoolDays: Array.isArray(parsed.completedSchoolDays) ? parsed.completedSchoolDays : [],
+        completedSchoolDays: validDays,
         stickers: Array.isArray(parsed.stickers) ? parsed.stickers : [],
         dailyCompletedDates: Array.isArray(parsed.dailyCompletedDates) ? parsed.dailyCompletedDates : [],
       };
@@ -86,8 +94,15 @@ class SchoolApp {
   }
 
   _getTotalSolvedQuestions() {
-    return Object.values(this.progress.solvedByUnit).reduce(
-      (acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0),
+    return SUBJECTS.reduce(
+      (acc, s) =>
+        acc +
+        s.units.reduce((uAcc, u) => {
+          if (u.mode !== 'quiz' || !Array.isArray(u.questions)) return uAcc;
+          const solved = this.progress.solvedByUnit[u.id];
+          if (!Array.isArray(solved)) return uAcc;
+          return uAcc + Math.min(u.questions.length, solved.length);
+        }, 0),
       0
     );
   }
@@ -188,7 +203,7 @@ class SchoolApp {
     });
 
     document.getElementById('btnResetProgress')?.addEventListener('click', () => {
-      if (confirm('모아 둔 별, 80일 등교 기록, 문제 풀이 기록, 칭찬 스티커를 모두 처음부터 다시 시작할까요?')) {
+      if (confirm('모아 둔 별, 60일 등교 기록, 문제 풀이 기록, 칭찬 스티커를 모두 처음부터 다시 시작할까요?')) {
         this.progress = {
           starsByUnit: {},
           solvedByUnit: {},
@@ -257,7 +272,7 @@ class SchoolApp {
           <span>✅</span>
           <div>
             <strong>이미 새싹학교 1-1 앱으로 실행 중이에요!</strong>
-            <p>오프라인 상태에서도 국어·수학·통합교과를 모두 학습할 수 있습니다.</p>
+            <p>오프라인 상태에서도 전 교과를 모두 학습할 수 있습니다.</p>
           </div>
         </div>
       `;
@@ -382,7 +397,6 @@ class SchoolApp {
     }
     if (!this.progress.solvedByUnit[unitId].includes(origIdx)) {
       this.progress.solvedByUnit[unitId].push(origIdx);
-      // Sync unit stars automatically when questions are mastered through the 80-day school timetable
       const found = findUnit(unitId);
       const total = found?.unit?.questions?.length || 0;
       const count = this.progress.solvedByUnit[unitId].length;
@@ -446,41 +460,35 @@ class SchoolApp {
     const allDaysDone = doneDays >= TOTAL_DAYS;
 
     this.mainEl.innerHTML = `
-      <!-- Real School Day Hero Card -->
+      <!-- 60-Day All-Subject School Timetable Hero -->
       <section class="hero-card">
         <div class="hero-left">
           <div class="hero-pill">
-            🏫 1학기 16주 80일 시간표 · ${todayPlan.month} ${todayPlan.week}주차 ${todayPlan.dayInWeek}일차 (${todayPlan.dayNumber}/${TOTAL_DAYS}일)
+            🏫 1학기 ${TOTAL_WEEKS}주 ${TOTAL_DAYS}일 완성 코스 · ${todayPlan.month} ${todayPlan.week}주차 ${todayPlan.dayInWeek}일차 (${todayPlan.dayNumber}/${TOTAL_DAYS}일)
           </div>
-          <h1>${allDaysDone ? '🎓 축하해요! 1학년 1학기 80일 완주!' : `오늘의 학교 시간표: ${escapeHtml(todayPlan.weekTitle)}`}</h1>
+          <h1>${allDaysDone ? '🎓 축하해요! 1학년 1학기 60일 완주!' : `오늘의 학교 시간표: ${escapeHtml(todayPlan.weekTitle)}`}</h1>
           <p class="hero-desc">
-            매일 실제 학교 하루처럼 1~4교시를 골고루 공부하면, 80일 만에 1학년 1학기 전 교과(${totalQuestions}문항 + 체험)를 완벽히 끝낼 수 있어요!
+            매일 전 과목(국어 4 · 수학 2 · 학교 1 · 사람들 2 · 우리나라 1 · 탐험 1 · 코딩 1 · 음악 1곡 · 도화지 1 · 놀이퀴즈 1)을 골고루 배우며 60일 만에 1학기 ${totalQuestions}문항을 완벽히 끝내요!
           </p>
 
-          <!-- Today's Timetable Preview -->
           <div class="today-timetable">
             ${todayPlan.periods
               .map(
                 (p) => `
               <div class="tt-slot">
-                <span class="tt-period">${p.period}교시</span>
-                <span class="tt-subj">${p.subjectIcon} ${escapeHtml(p.subjectTitle)}</span>
-                <span class="tt-cnt">${p.count}문항</span>
+                <span class="tt-subj">${renderRichIcon(p.subjectIcon)} ${escapeHtml(p.subjectTitle)}</span>
+                <span class="tt-cnt">${p.period === 8 ? '1곡' : `${p.count}`}</span>
               </div>`
               )
               .join('')}
-            <div class="tt-slot tt-lab">
-              <span class="tt-period">체험</span>
-              <span class="tt-subj">${escapeHtml(todayPlan.labHint)}</span>
-            </div>
           </div>
 
           <div class="hero-actions">
             <button type="button" class="btn-hero-primary" id="btnStartTodaySchool">
-              🏫 ${allDaysDone ? '80일차 다시 등교하기' : `${todayPlan.week}주차 ${todayPlan.dayInWeek}일차 등교하기 (${todayPlan.totalQuestions}문제)`}
+              🏫 ${allDaysDone ? '60일차 다시 등교하기' : `${todayPlan.week}주차 ${todayPlan.dayInWeek}일차 등교하기 (${todayPlan.totalQuestions}활동)`}
             </button>
             <button type="button" class="btn-hero-secondary" id="btnOpenRoadmap">
-              📅 1학기 16주 시간표 (${doneDays}/${TOTAL_DAYS}일)
+              📅 60일 시간표 (${doneDays}/${TOTAL_DAYS}일)
             </button>
             <button type="button" class="btn-hero-secondary" id="btnOpenStickersHero">
               🏅 스티커 (${this.progress.stickers.length}/${ALL_STICKERS.length})
@@ -495,15 +503,15 @@ class SchoolApp {
           </div>
           <div class="stat-box">
             <span class="stat-num">${solvedQuestions}/${totalQuestions}</span>
-            <span class="stat-label">정복한 문제</span>
+            <span class="stat-label">정복한 문항</span>
           </div>
         </div>
       </section>
 
-      <!-- All Subjects Grid -->
+      <!-- All 8 Subjects Grid -->
       <section class="section-block">
         <div class="section-head">
-          <h2>📚 교과서별 자유 학습 (1학년 1학기 전체)</h2>
+          <h2>📚 교과서별 자유 학습 (8개 전 교과 · ${totalQuestions}문항)</h2>
           <button type="button" class="link-btn" id="btnQuickRandom">🎲 랜덤 5분 복습 풀기</button>
         </div>
 
@@ -514,14 +522,14 @@ class SchoolApp {
             const maxStars = s.units.length * 3;
             const qTotal = s.units.reduce((acc, u) => acc + (u.questions?.length || 0), 0);
             const qSolved = s.units.reduce(
-              (acc, u) => acc + (this.progress.solvedByUnit[u.id]?.length || 0),
+              (acc, u) => acc + Math.min(u.questions?.length || 0, this.progress.solvedByUnit[u.id]?.length || 0),
               0
             );
             return `
               <button type="button" class="subject-card" data-subject="${s.id}"
                 style="--card-accent:${s.color}; --card-soft:${s.softBg}; --card-border:${s.border};">
                 <div class="subject-top">
-                  <div class="subject-icon">${s.icon}</div>
+                  <div class="subject-icon">${renderRichIcon(s.icon)}</div>
                   <span class="subject-book">${escapeHtml(s.bookBadge)}</span>
                 </div>
                 <div class="subject-title">${escapeHtml(s.title)}</div>
@@ -577,10 +585,10 @@ class SchoolApp {
     const filter = this.state.roadmapFilter || 'all';
     const filteredWeeks = roadmap.filter((w) => {
       if (filter === 'all') return true;
-      if (filter === 'school') return w.week <= 4;
-      if (filter === 'people') return w.week >= 5 && w.week <= 8;
-      if (filter === 'korea') return w.week >= 9 && w.week <= 12;
-      if (filter === 'explore') return w.week >= 13;
+      if (filter === 'q1') return w.week <= 3;
+      if (filter === 'q2') return w.week >= 4 && w.week <= 6;
+      if (filter === 'q3') return w.week >= 7 && w.week <= 9;
+      if (filter === 'q4') return w.week >= 10;
       return true;
     });
 
@@ -593,20 +601,20 @@ class SchoolApp {
       <section class="subject-banner" style="--card-accent:#0ea5e9; --card-soft:#f0f9ff; --card-border:#7dd3fc;">
         <div class="subject-banner-icon">📅</div>
         <div style="flex:1;">
-          <div class="mini-pill">2022 개정 1학년 1학기 16주 완성 로드맵</div>
-          <h1>1학기 80일 학교 시간표 (${doneCount} / ${TOTAL_DAYS}일 · ${pct}%)</h1>
-          <p>원하는 날짜를 누르면 바로 그날의 1~4교시 수업을 시작할 수 있어요!</p>
+          <div class="mini-pill">1학년 1학기 12주 60일 전 과목 완성 로드맵</div>
+          <h1>60일 학교 시간표 (${doneCount} / ${TOTAL_DAYS}일 · ${pct}%)</h1>
+          <p>매일 국어4 · 수학2 · 학교1 · 사람들2 · 우리나라1 · 탐험1 · 코딩1 · 음악1곡 · 도화지1 · 놀이퀴즈1 (총 15활동)</p>
           <div class="progress-bar" style="margin:10px 0 0;"><div class="progress-fill" style="width:${pct}%"></div></div>
         </div>
       </section>
 
       <div class="sample-strip" id="roadmapFilters">
         ${[
-          { id: 'all', label: '📚 전체 16주 (80일)' },
-          { id: 'school', label: '🏫 1~4주 · 학교 (3~4월)' },
-          { id: 'people', label: '🤝 5~8주 · 사람들 (4~5월)' },
-          { id: 'korea', label: '🇰🇷 9~12주 · 우리나라 (5~6월)' },
-          { id: 'explore', label: '🔍 13~16주 · 탐험 (6~7월)' },
+          { id: 'all', label: '📚 전체 12주 (60일)' },
+          { id: 'q1', label: '🌱 1~3주 (1~15일)' },
+          { id: 'q2', label: '🌸 4~6주 (16~30일)' },
+          { id: 'q3', label: '☀️ 7~9주 (31~45일)' },
+          { id: 'q4', label: '🏆 10~12주 (46~60일)' },
         ]
           .map(
             (f) => `<button type="button" class="sample-btn ${filter === f.id ? 'is-active' : ''}" data-rfilter="${f.id}">${f.label}</button>`
@@ -620,24 +628,20 @@ class SchoolApp {
             const weekDone = w.days.filter((d) => doneSet.has(d.dayNumber)).length;
             const sample = w.days[0];
             const periodSummary = sample.periods
-              .slice(0, 3)
-              .map((p) => `${p.subjectIcon} ${p.unitTitle.replace(/^\d+단원\s*·\s*/, '')}`)
-              .join('  |  ');
+              .slice(0, 7)
+              .map((p) => `${renderRichIcon(p.subjectIcon)} ${escapeHtml(p.unitTitle.replace(/^\d+단원\s*·\s*/, ''))}`)
+              .join(' · ');
             return `
               <article class="week-card ${weekDone === 5 ? 'is-week-done' : ''}">
                 <div class="week-head">
                   <div>
                     <div class="week-badges">
                       <span class="mini-pill">${w.month} · ${w.week}주차</span>
-                      <span class="mini-pill">${escapeHtml(w.integrated)}</span>
                       <span class="week-count">${weekDone}/5일 완료</span>
                     </div>
                     <h3 class="week-title">${escapeHtml(w.title)}</h3>
-                    <div class="week-curriculum-line">${escapeHtml(periodSummary)}</div>
+                    <div class="week-curriculum-line">${periodSummary}</div>
                   </div>
-                  <button type="button" class="btn-secondary week-lab-btn" data-labunit="${w.labUnitId}">
-                    ${escapeHtml(w.labHint)}
-                  </button>
                 </div>
 
                 <div class="day-pills-grid">
@@ -651,7 +655,7 @@ class SchoolApp {
                             <span>${isDone ? '✅' : isNext ? '📍' : '📘'}</span>
                             <strong>${d.dayInWeek}일차</strong>
                           </div>
-                          <div class="day-pill-sub">${d.dayNumber}일째 · ${d.totalQuestions}문항</div>
+                          <div class="day-pill-sub">${d.dayNumber}일째 · ${escapeHtml(d.songName.replace(/^[^\s]+\s*/, ''))}</div>
                         </button>`;
                     })
                     .join('')}
@@ -686,13 +690,6 @@ class SchoolApp {
         this.startSchoolDay(Number(btn.dataset.day));
       });
     });
-
-    this.mainEl.querySelectorAll('[data-labunit]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        sound.playTap();
-        this.navigateActivity(btn.dataset.labunit);
-      });
-    });
   }
 
   _renderSubject() {
@@ -705,7 +702,7 @@ class SchoolApp {
       </div>
 
       <section class="subject-banner" style="--card-accent:${subject.color}; --card-soft:${subject.softBg}; --card-border:${subject.border};">
-        <div class="subject-banner-icon">${subject.icon}</div>
+        <div class="subject-banner-icon">${renderRichIcon(subject.icon)}</div>
         <div>
           <div class="mini-pill">${escapeHtml(subject.bookBadge)}</div>
           <h1>${escapeHtml(subject.title)} 학습하기</h1>
@@ -717,21 +714,17 @@ class SchoolApp {
         ${subject.units
           .map((u, i) => {
             const stars = this.progress.starsByUnit[u.id] || 0;
-            const solvedCnt = this.progress.solvedByUnit[u.id]?.length || 0;
             const totalCnt = u.questions?.length || 0;
+            const solvedCnt = Math.min(totalCnt, this.progress.solvedByUnit[u.id]?.length || 0);
             const hasInf = typeof u.generateQuestions === 'function';
             const modeLabel =
               u.mode === 'quiz'
                 ? `정복 ${solvedCnt}/${totalCnt}문항${hasInf ? ' · ♾️무한연습' : ''}`
-                : u.mode === 'coding-maze'
-                ? `코딩 퍼즐 ${(u.mazeEnd ?? 10) - (u.mazeStart ?? 0)}단계`
-                : u.mode === 'xylophone'
-                ? '동요 6곡 + 자유연주'
-                : '도안 4종 따라 그리기';
+                : '동요 6곡 + 자유연주';
             return `
               <button type="button" class="unit-card" data-unit="${u.id}" style="--accent:${subject.color}">
                 <div class="unit-left">
-                  <div class="unit-sticker-badge">${u.sticker ? u.sticker.emoji : i + 1}</div>
+                  <div class="unit-sticker-badge">${u.sticker ? renderRichIcon(u.sticker.emoji) : i + 1}</div>
                   <div>
                     <div class="unit-meta">
                       <span class="unit-tag">${escapeHtml(u.curriculumTag)}</span>
@@ -806,18 +799,16 @@ class SchoolApp {
       color,
       solvedIndices: this.progress.solvedByUnit[unit.id] || [],
       completedDaysCount: this.progress.completedSchoolDays.length,
+      totalCourseDays: TOTAL_DAYS,
       onSolveQuestion: (uid, qIdx) => this._recordSolvedQuestion(uid, qIdx),
       onComplete: (result) => this._recordCompletion(result),
       onBack: goBack,
       onNextDay: (nextD) => this.startSchoolDay(nextD),
-      onLaunchLab: (labUid) => this.navigateActivity(labUid),
       onOpenRoadmap: () => this.navigateRoadmap(),
     };
 
     if (unit.mode === 'quiz') renderQuizActivity(mount, commonProps);
-    else if (unit.mode === 'coding-maze') renderCodingMaze(mount, commonProps);
     else if (unit.mode === 'xylophone') renderXylophone(mount, commonProps);
-    else if (unit.mode === 'drawing-pad') renderDrawingPad(mount, commonProps);
   }
 
   _renderStickers() {
@@ -832,7 +823,7 @@ class SchoolApp {
         <div>
           <div class="mini-pill">칭찬 스티커판</div>
           <h1>나의 스티커 도감 (${owned.size} / ${ALL_STICKERS.length})</h1>
-          <p>각 단원과 80일 등교를 완료하면 반짝반짝 귀여운 칭찬 스티커가 채워져요!</p>
+          <p>각 단원과 60일 등교를 완료하면 반짝반짝 귀여운 칭찬 스티커가 채워져요!</p>
         </div>
       </section>
 
@@ -841,7 +832,7 @@ class SchoolApp {
           const has = owned.has(st.id);
           return `
             <div class="sticker-slot ${has ? 'is-owned' : 'is-locked'}" style="--accent:${st.color}">
-              <div class="sticker-slot-emoji">${has ? st.emoji : '❓'}</div>
+              <div class="sticker-slot-emoji">${has ? renderRichIcon(st.emoji) : '❓'}</div>
               <div class="sticker-slot-name">${has ? escapeHtml(st.name) : '아직 잠겨 있어요'}</div>
               <div class="sticker-slot-sub">${escapeHtml(st.subjectTitle)}</div>
             </div>`;

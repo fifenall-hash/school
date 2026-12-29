@@ -1,6 +1,6 @@
 /**
  * 통합교과 · 우리나라 1-1 (바른 생활 · 슬기로운 생활 · 즐거운 생활)
- * 총 54문항 (3개 단원)
+ * 총 60문항 (3개 단원 × 20문항) · 태극기 SVG 아이콘 적용
  */
 
 export const KOREA_SUBJECT = {
@@ -8,18 +8,18 @@ export const KOREA_SUBJECT = {
   title: '우리나라',
   bookBadge: '통합 · 우리나라 1-1',
   subtitle: '우리나라의 상징 · 전통문화와 명절 · 전통놀이와 우리 땅',
-  icon: '🇰🇷',
+  icon: '[[KR]]',
   color: '#6366f1',
   softBg: '#eef2ff',
   border: '#c7d2fe',
-  tags: ['54문항', '태극기·전통문화'],
+  tags: ['60문항', '태극기·전통문화'],
   units: [
     {
       id: 'kr-1',
       title: '1단원 · 우리나라의 소중한 상징',
       desc: '태극기, 무궁화, 애국가, 한글, 서울 등 대한민국의 상징을 배워요.',
       curriculumTag: '슬기로운·바른 생활 · 우리나라 1-1',
-      sticker: { id: 'st-kr1', emoji: '🇰🇷', name: '나라사랑 배지' },
+      sticker: { id: 'st-kr1', emoji: '[[KR]]', name: '나라사랑 배지' },
       mode: 'quiz',
       questions: [
         {
@@ -82,7 +82,7 @@ export const KOREA_SUBJECT = {
           explain: '우리나라 노래 "애국가"를 부를 때는 바른 자세로 정성껏 불러요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🫡🇰🇷', label: '국기에 대한 경례' },
+          visual: { type: 'taegeukgi' },
           prompt: '태극기에 경례할 때 어느 쪽 손을 왼쪽 가슴에 얹을까요?',
           choices: ['오른손을 펴서 왼쪽 가슴에 대요', '왼손을 머리 위에 올려요', '양손을 주머니에 넣어요', '뒷짐을 져요'],
           answer: 0,
@@ -96,28 +96,28 @@ export const KOREA_SUBJECT = {
           explain: '세종대왕님께서 모든 백성이 쉽게 읽고 쓸 수 있도록 한글(훈민정음)을 만드셨어요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🗓️🇰🇷', label: '10월 9일 기념일' },
+          visual: { type: 'emoji-card', emoji: '🗓️📖', label: '10월 9일 기념일' },
           prompt: '한글을 만든 것을 기념하고 한글의 소중함을 기리는 날은?',
           choices: ['한글날', '식목일', '어린이날', '현충일'],
           answer: 0,
           explain: '매년 10월 9일은 한글의 우수성을 기념하는 "한글날"이에요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🏙️🇰🇷', label: '대한민국의 중심 도시' },
+          visual: { type: 'emoji-card', emoji: '🏙️✨', label: '대한민국의 중심 도시' },
           prompt: '우리나라 대한민국의 수도는 어디일까요?',
           choices: ['서울', '제주도', '독도', '백두산'],
           answer: 0,
           explain: '경복궁과 남산, 한강이 있는 "서울"이 우리나라의 수도예요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🗓️🎌', label: '태극기를 다는 날' },
+          visual: { type: 'emoji-card', emoji: '🗓️🏠', label: '삼일절 · 광복절 · 개천절 · 한글날' },
           prompt: '나라의 기쁜 국경일(삼일절, 광복절, 개천절, 한글날 등)에 집 앞에 다는 것은?',
           choices: ['태극기', '우산', '빨래', '풍선'],
           answer: 0,
           explain: '국경일에는 나라를 사랑하는 마음으로 태극기를 게양해요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🇰🇷💙', label: '우리나라의 정식 이름' },
+          visual: { type: 'emoji-card', emoji: '[[KR]]', label: '우리나라의 정식 이름' },
           prompt: '우리가 살고 있는 우리나라의 정식 이름은 무엇일까요?',
           choices: ['대한민국', '아시아', '태평양', '지구'],
           answer: 0,
@@ -138,25 +138,39 @@ export const KOREA_SUBJECT = {
           explain: '6월 6일 현충일에는 감사와 추모의 마음으로 태극기를 조기(깃봉에서 조금 내려) 게양해요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🇰🇷🙌', label: '8월 15일 기쁜 날' },
+          visual: { type: 'emoji-card', emoji: '🙌✨', label: '8월 15일 기쁜 날' },
           prompt: '우리나라가 빛을 되찾은(독립한) 것을 기뻐하는 8월 15일은?',
           choices: ['광복절', '식목일', '어버이날', '스승의 날'],
           answer: 0,
           explain: '8월 15일 광복절은 우리나라가 독립을 되찾은 아주 기쁜 국경일이에요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🐯🦅', label: '우리나라 지도 모양' },
+          visual: { type: 'emoji-card', emoji: '🐯🐇', label: '우리나라 지도 모양' },
           prompt: '우리나라 한반도 지도 모양은 흔히 어떤 씩씩한 동물 모양을 닮았다고 할까요?',
           choices: ['호랑이 (또는 토끼)', '문어', '불가사리', '코끼리'],
           answer: 0,
           explain: '옛날부터 힘차게 포효하는 호랑이나 귀여운 토끼 모양을 닮았다고 이야기해요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🎵🇰🇷', label: '우리나라 대표 민요' },
+          visual: { type: 'emoji-card', emoji: '🎵✨', label: '우리나라 대표 민요' },
           prompt: '세계 여러 나라 사람들도 잘 아는 우리나라의 대표적인 전통 노래(민요)는?',
           choices: ['아리랑', '징글벨', '생일축하 노래', '작은 별'],
           answer: 0,
           explain: '"아리랑 아리랑 아라리요~"는 유네스코 인류무형문화유산에도 등재된 소중한 노래예요!',
+        },
+        {
+          visual: { type: 'emoji-card', emoji: '🗓️🌅', label: '10월 3일 국경일' },
+          prompt: '단군 할아버지가 우리나라 최초의 나라(고조선)를 세운 것을 기념하는 날은?',
+          choices: ['개천절', '식목일', '어린이날', '현충일'],
+          answer: 0,
+          explain: '10월 3일 개천절은 "하늘이 열린 날"이라는 뜻의 소중한 국경일이에요!',
+        },
+        {
+          visual: { type: 'emoji-card', emoji: '📣🙌', label: '3월 1일 국경일' },
+          prompt: '우리 조상들이 나라의 독립을 외치며 "대한 독립 만세!"를 불렀던 3월 1일은?',
+          choices: ['삼일절', '한글날', '설날', '추석'],
+          answer: 0,
+          explain: '3월 1일 삼일절은 독립을 위해 용기 있게 일어선 날을 기리는 국경일이에요!',
         },
       ],
     },
@@ -165,11 +179,11 @@ export const KOREA_SUBJECT = {
       title: '2단원 · 아름다운 전통문화와 명절',
       desc: '한복, 한옥, 전통 음식, 설날과 추석 같은 우리 명절을 알아보아요.',
       curriculumTag: '슬기로운 생활 · 우리나라 1-1',
-      sticker: { id: 'st-kr2', emoji: '👘', name: '전통문화 박사' },
+      sticker: { id: 'st-kr2', emoji: '🎀', name: '전통문화 박사' },
       mode: 'quiz',
       questions: [
         {
-          visual: { type: 'emoji-card', emoji: '👘✨', label: '저고리와 치마·바지가 고와요' },
+          visual: { type: 'emoji-card', emoji: '🎀✨', label: '고운 저고리와 치마·바지' },
           prompt: '명절이나 기쁜 날에 입는 우리나라의 전통 옷은 무엇일까요?',
           choices: ['한복', '우주복', '수영복', '비옷'],
           answer: 0,
@@ -190,14 +204,14 @@ export const KOREA_SUBJECT = {
           explain: '우리 조상들의 지혜가 담긴 바닥 난방 "온돌"이에요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🍲🥟', label: '새해 첫날 설날에 먹어요' },
+          visual: { type: 'emoji-card', emoji: '🥣🥄', label: '새해 첫날 설날에 먹어요' },
           prompt: '설날에 한 살 더 먹으며 맛있게 먹는 우리나라 전통 음식은?',
           choices: ['떡국', '피자', '햄버거', '스파게티'],
           answer: 0,
           explain: '설날에는 하얀 가래떡으로 끓인 "떡국"을 먹고 어른들께 세배를 드려요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🌕🍡', label: '둥근 보름달이 뜨는 한가위' },
+          visual: { type: 'emoji-card', emoji: '🌕✨', label: '둥근 보름달이 뜨는 한가위' },
           prompt: '추석에 가족이 모여 반달 모양으로 예쁘게 빚어 먹는 떡은?',
           choices: ['송편', '케이크', '도넛', '아이스크림'],
           answer: 0,
@@ -218,7 +232,7 @@ export const KOREA_SUBJECT = {
           explain: '알록달록 나물과 밥이 어우러진 "비빔밥"은 영양 만점 한식이에요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🙇‍♂️🧧', label: '설날 아침의 인사' },
+          visual: { type: 'emoji-card', emoji: '🙇‍♂️✨', label: '설날 아침의 인사' },
           prompt: '설날 아침에 한복을 입고 어른들께 드리는 새해 큰절을 무엇이라고 할까요?',
           choices: ['세배', '줄넘기', '숨바꼭질', '달리기'],
           answer: 0,
@@ -253,7 +267,7 @@ export const KOREA_SUBJECT = {
           explain: '맑고 우아한 소리를 내는 우리나라 대표 현악기 "가야금"이에요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🏯👑', label: '서울에 있는 조선의 대표 궁궐' },
+          visual: { type: 'emoji-card', emoji: '🏛️👑', label: '서울에 있는 조선의 대표 궁궐' },
           prompt: '옛날 임금님이 나라를 다스리던 서울의 대표적인 아름다운 궁궐은?',
           choices: ['경복궁', '에펠탑', '피라미드', '만리장성'],
           answer: 0,
@@ -294,6 +308,20 @@ export const KOREA_SUBJECT = {
           answer: 0,
           explain: '해학적이고 신나는 우리 전통 예술 "탈춤"이에요!',
         },
+        {
+          visual: { type: 'emoji-card', emoji: '🍲🌱', label: '구수한 우리 전통 찌개' },
+          prompt: '콩으로 메주를 띄워 만든 구수한 장으로 끓이는 우리나라 대표 전통 찌개는?',
+          choices: ['된장찌개', '토마토 파스타', '치즈 버거', '크림 수프'],
+          answer: 0,
+          explain: '콩을 발효해 만든 된장과 간장은 우리 조상의 지혜가 담긴 건강 음식이에요!',
+        },
+        {
+          visual: { type: 'emoji-card', emoji: '🥁🔔', label: '네 가지 우리 전통 타악기' },
+          prompt: '꽹과리, 징, 장구, 북 네 가지 악기로 신명 나게 연주하는 우리 전통 음악은?',
+          choices: ['사물놀이', '오케스트라', '합창단', '피아노 독주'],
+          answer: 0,
+          explain: '꽹과리(번개), 징(바람), 장구(비), 북(구름)이 어우러지는 "사물놀이"예요!',
+        },
       ],
     },
     {
@@ -301,7 +329,7 @@ export const KOREA_SUBJECT = {
       title: '3단원 · 신나는 전통놀이와 소중한 우리 땅',
       desc: '윷놀이·제기차기·투호 같은 전통놀이와 독도·제주도 등 우리 땅을 배워요.',
       curriculumTag: '즐거운·슬기로운 생활 · 우리나라 1-1',
-      sticker: { id: 'st-kr3', emoji: '🏮', name: '전통놀이 왕' },
+      sticker: { id: 'st-kr3', emoji: '🪁', name: '전통놀이 왕' },
       mode: 'quiz',
       questions: [
         {
@@ -375,7 +403,7 @@ export const KOREA_SUBJECT = {
           explain: '모래판 위에서 펼쳐지는 멋진 우리나라 전통 경기 "씨름"이에요!',
         },
         {
-          visual: { type: 'emoji-card', emoji: '🥋🇰🇷', label: '세계인이 함께 배우는 우리 무예' },
+          visual: { type: 'emoji-card', emoji: '🥋✨', label: '세계인이 함께 배우는 우리 무예' },
           prompt: '손과 발을 사용해 몸과 마음을 단련하는 우리나라 대표 전통 무예는?',
           choices: ['태권도', '테니스', '스키', '볼링'],
           answer: 0,
@@ -429,6 +457,20 @@ export const KOREA_SUBJECT = {
           choices: ['전래동화', '뉴스', '일기예보', '시간표'],
           answer: 0,
           explain: '옛날부터 전해 내려오는 지혜와 재미가 담긴 이야기를 "전래동화"라고 해요!',
+        },
+        {
+          visual: { type: 'emoji-card', emoji: '🌉🌊', label: '서울을 가로지르는 큰 강' },
+          prompt: '우리나라 수도 서울의 한가운데를 시원하게 흐르는 큰 강의 이름은?',
+          choices: ['한강', '아마존강', '나일강', '미시시피강'],
+          answer: 0,
+          explain: '많은 다리와 공원이 어우러진 "한강"이 서울을 흐르고 있어요!',
+        },
+        {
+          visual: { type: 'emoji-card', emoji: '🏔️❄️', label: '제주도에 있는 높은 산' },
+          prompt: '제주도 한가운데 우뚝 솟아 있는 우리나라 남쪽에서 가장 높은 산은?',
+          choices: ['한라산', '에베레스트산', '알프스산', '후지산'],
+          answer: 0,
+          explain: '정상에 백록담이 있는 아름다운 "한라산"이에요!',
         },
       ],
     },

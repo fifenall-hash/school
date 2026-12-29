@@ -1,4 +1,4 @@
-const CACHE_NAME = 'school-1-1-pwa-v4';
+const CACHE_NAME = 'school-1-1-pwa-v6';
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const APP_SHELL = [
   './js/data/korea.js',
   './js/data/explore.js',
   './js/data/coding.js',
+  './js/data/drawings.js',
   './js/data/joy.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -29,7 +30,15 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        APP_SHELL.map((url) =>
+          fetch(new Request(url, { cache: 'reload' })).then((res) => {
+            if (res && res.status === 200) return cache.put(url, res);
+          })
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -51,7 +60,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const clone = res.clone();

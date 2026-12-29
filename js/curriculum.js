@@ -42,9 +42,9 @@ export const ALL_STICKERS = [
   {
     id: 'st-graduate',
     emoji: '🎓',
-    name: '1학년 1학기 수료왕',
-    subjectTitle: '1학기 80일 완주',
-    unitTitle: '16주 80일 전 교과 완주!',
+    name: '1학년 1학기 60일 수료왕',
+    subjectTitle: '1학기 60일 완주',
+    unitTitle: '12주 60일 전 교과 완주!',
     color: '#0ea5e9',
   },
 ];

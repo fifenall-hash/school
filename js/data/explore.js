@@ -1,6 +1,6 @@
 /**
  * 통합교과 · 탐험 1-1 (슬기로운 생활 · 즐거운 생활 · 바른 생활)
- * 총 54문항 (3개 단원) + 언플러그드 코딩 길찾기 10단계
+ * 총 60문항 (3개 단원 × 20문항)
  */
 
 export const EXPLORE_SUBJECT = {
@@ -12,7 +12,7 @@ export const EXPLORE_SUBJECT = {
   color: '#06b6d4',
   softBg: '#ecfeff',
   border: '#a5f3fc',
-  tags: ['54문항', '자연·과학 탐구'],
+  tags: ['60문항', '자연·과학 탐구'],
   units: [
     {
       id: 'ex-1',
@@ -152,6 +152,20 @@ export const EXPLORE_SUBJECT = {
           choices: ['수박과 참외', '군밤과 귤', '호빵', '붕어빵'],
           answer: 0,
           explain: '수분이 많은 수박, 참외, 복숭아는 여름의 대표적인 과일이에요!',
+        },
+        {
+          visual: { type: 'emoji-card', emoji: '🐜🍞', label: '부지런한 곤충' },
+          prompt: '땅속에 집을 짓고 여럿이 힘을 합쳐 먹이를 나르는 부지런한 곤충은?',
+          choices: ['개미', '잠자리', '매미', '나비'],
+          answer: 0,
+          explain: '개미는 서로 신호를 주고받으며 협동해서 살아가는 곤충이에요!',
+        },
+        {
+          visual: { type: 'emoji-card', emoji: '🐦🪺', label: '새들의 보금자리' },
+          prompt: '참새나 제비가 알을 낳고 새끼를 안전하게 기르기 위해 나뭇가지로 짓는 집은?',
+          choices: ['둥지', '동굴', '개미집', '거미줄'],
+          answer: 0,
+          explain: '새들은 나뭇가지와 풀잎으로 포근한 "둥지"를 만들어 새끼를 키워요!',
         },
       ],
     },
@@ -369,6 +383,20 @@ export const EXPLORE_SUBJECT = {
           answer: 0,
           explain: '테이프를 떼고 깨끗한 종이만 모아 배출해야 새 종이로 재활용될 수 있어요!',
         },
+        {
+          visual: { type: 'emoji-card', emoji: '🧴☀️', label: '강한 여름 햇빛 보호' },
+          prompt: '여름에 강한 햇빛으로부터 피부를 보호하기 위해 외출 전에 바르는 것은?',
+          choices: ['자외선 차단제 (선크림)', '물감', '풀', '비누 거품'],
+          answer: 0,
+          explain: '자외선 차단제를 바르고 모자를 쓰면 피부가 타지 않고 건강해요!',
+        },
+        {
+          visual: { type: 'emoji-card', emoji: '🚶‍♀️🚲', label: '지구를 살리는 이동 방법' },
+          prompt: '가까운 거리를 갈 때 자동차 배기가스를 줄여 지구를 돕는 멋진 방법은?',
+          choices: ['걸어가거나 자전거·대중교통을 이용해요', '아주 가까운 곳도 차를 두 대 타요', '엔진을 계속 켜 두어요', '쓰레기를 창밖으로 버려요'],
+          answer: 0,
+          explain: '가까운 곳은 걸어 다니면 건강도 좋아지고 공기도 맑아져요!',
+        },
       ],
     },
     {
@@ -524,6 +552,20 @@ export const EXPLORE_SUBJECT = {
           choices: ['동쪽', '서쪽', '남쪽', '북쪽'],
           answer: 0,
           explain: '해는 아침에 "동쪽"에서 떠서 저녁에 "서쪽"으로 져요!',
+        },
+        {
+          visual: { type: 'emoji-card', emoji: '🌙🌍', label: '지구를 도는 이웃 천체' },
+          prompt: '밤하늘에서 초승달, 반달, 보름달로 모양이 바뀌며 지구를 도는 천체는?',
+          choices: ['달', '태양', '구름', '비행기'],
+          answer: 0,
+          explain: '달은 지구 주위를 돌며 약 한 달 주기로 모양이 변해 보여요!',
+        },
+        {
+          visual: { type: 'emoji-card', emoji: '🧂💧', label: '물속에 녹는 물질' },
+          prompt: '물에 넣고 저으면 눈에 보이지 않게 사르르 녹아 사라지는 것은?',
+          choices: ['소금과 설탕', '단단한 돌멩이', '유리 구슬', '플라스틱 블록'],
+          answer: 0,
+          explain: '소금과 설탕은 물에 아주 잘 녹지만, 돌멩이나 구슬은 녹지 않아요!',
         },
       ],
     },

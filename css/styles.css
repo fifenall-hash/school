@@ -2100,6 +2100,60 @@ button {
   box-shadow: none;
 }
 
+/* Inline South Korean Taegeukgi SVG Badge (replaces Windows "KR" text!) */
+.kr-flag-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.inline-flag-svg {
+  width: 1.35em;
+  height: 0.92em;
+  display: inline-block;
+  border-radius: 3px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16);
+}
+
+.subject-icon .inline-flag-svg,
+.subject-banner-icon .inline-flag-svg,
+.sticker-slot-emoji .inline-flag-svg,
+.big-emoji .inline-flag-svg {
+  width: 1.45em;
+  height: 0.98em;
+  border-radius: 6px;
+}
+
+/* 10-Period Compact Grid for 60-Day All-Subject Daily Course */
+.period-strip.is-compact {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.period-strip.is-compact .period-pill {
+  flex: unset;
+  padding: 6px 6px;
+  font-size: 0.78rem;
+  gap: 4px;
+}
+
+.maze-grid.is-size-6 {
+  max-width: 420px;
+  gap: 6px;
+}
+
+.maze-grid.is-size-6 .maze-cell {
+  font-size: 1.4rem;
+}
+
+@media (max-width: 640px) {
+  .period-strip.is-compact {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* Responsive */
 @media (max-width: 720px) {
   .hero-card {
