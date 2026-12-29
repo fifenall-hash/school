@@ -1,4 +1,4 @@
-const CACHE_NAME = 'school-1-1-pwa-v1';
+const CACHE_NAME = 'school-1-1-pwa-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,13 @@ const APP_SHELL = [
   './js/activities.js',
   './js/sound.js',
   './js/pwa.js',
+  './js/data/korean.js',
+  './js/data/math.js',
+  './js/data/school.js',
+  './js/data/people.js',
+  './js/data/korea.js',
+  './js/data/explore.js',
+  './js/data/joy.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -41,7 +48,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
   if (url.origin === self.location.origin) {
-    // Network-first with offline cache fallback so updates arrive promptly while staying 100% offline-capable
     event.respondWith(
       fetch(event.request)
         .then((res) => {

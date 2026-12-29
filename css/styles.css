@@ -759,10 +759,30 @@ button {
   font-size: 2rem;
 }
 
-.ordinal-num {
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--text-muted);
+.ordinal-pin {
+  font-size: 0.9rem;
+  margin-top: 2px;
+}
+
+.mode-switch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mini-pill.is-inf {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.song-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 6px;
 }
 
 .shape-svg,

@@ -1,8 +1,8 @@
 /**
- * 새싹학교 1-1 — 메인 앱 컨트롤러
+ * 새싹학교 1-1 — 메인 앱 컨트롤러 (단원별 문항 정복 추적 + 전 교과 확장판)
  */
 
-import { SUBJECTS, ALL_STICKERS, findSubject, findUnit, buildDailyMission } from './curriculum.js';
+import { SUBJECTS, ALL_STICKERS, findSubject, findUnit, buildDailyMission, getTotalQuestionCount } from './curriculum.js';
 import {
   renderQuizActivity,
   renderHangulLab,
@@ -14,7 +14,7 @@ import {
 import { sound } from './sound.js';
 import { PWAManager } from './pwa.js';
 
-const STORAGE_KEY = 'school11_progress_v1';
+const STORAGE_KEY = 'school11_progress_v2';
 
 function escapeHtml(str) {
   return String(str)
@@ -32,7 +32,7 @@ class SchoolApp {
     this.toastTimer = null;
 
     this.state = {
-      view: 'home', // 'home' | 'subject' | 'activity' | 'stickers'
+      view: 'home',
       subjectId: null,
       unitId: null,
       dailyUnit: null,
@@ -52,14 +52,15 @@ class SchoolApp {
 
   _loadProgress() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('school11_progress_v1') || '{}');
       return {
         starsByUnit: parsed.starsByUnit || {},
+        solvedByUnit: parsed.solvedByUnit || {},
         stickers: Array.isArray(parsed.stickers) ? parsed.stickers : [],
         dailyCompletedDates: Array.isArray(parsed.dailyCompletedDates) ? parsed.dailyCompletedDates : [],
       };
     } catch {
-      return { starsByUnit: {}, stickers: [], dailyCompletedDates: [] };
+      return { starsByUnit: {}, solvedByUnit: {}, stickers: [], dailyCompletedDates: [] };
     }
   }
 
@@ -67,13 +68,20 @@ class SchoolApp {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.progress));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
     this._updateStatsHeader();
   }
 
   _getTotalStars() {
     return Object.values(this.progress.starsByUnit).reduce((a, b) => a + Number(b || 0), 0);
+  }
+
+  _getTotalSolvedQuestions() {
+    return Object.values(this.progress.solvedByUnit).reduce(
+      (acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0),
+      0
+    );
   }
 
   _todayKey() {
@@ -139,7 +147,6 @@ class SchoolApp {
       this.showToast(on ? '🔊 효과음을 켰어요!' : '🔇 효과음을 껐어요.');
     });
 
-    // Install controls
     const handleInstallClick = async () => {
       sound.playTap();
       const res = await this.pwa.triggerInstall();
@@ -161,7 +168,6 @@ class SchoolApp {
       document.getElementById('installBanner')?.classList.add('hidden');
     });
 
-    // Install modal close
     const closeModal = () => document.getElementById('installModal')?.classList.add('hidden');
     document.getElementById('btnCloseInstallModal')?.addEventListener('click', closeModal);
     document.getElementById('btnModalOk')?.addEventListener('click', closeModal);
@@ -173,10 +179,9 @@ class SchoolApp {
       if (res.status === 'accepted') closeModal();
     });
 
-    // Reset progress
     document.getElementById('btnResetProgress')?.addEventListener('click', () => {
-      if (confirm('모아 둔 별과 칭찬 스티커 기록을 모두 처음부터 다시 시작할까요?')) {
-        this.progress = { starsByUnit: {}, stickers: [], dailyCompletedDates: [] };
+      if (confirm('모아 둔 별, 문제 풀이 기록, 칭찬 스티커를 모두 처음부터 다시 시작할까요?')) {
+        this.progress = { starsByUnit: {}, solvedByUnit: {}, stickers: [], dailyCompletedDates: [] };
         this._saveProgress();
         this.showToast('🔄 학습 기록을 초기화했어요!');
         this.render();
@@ -325,6 +330,17 @@ class SchoolApp {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  _recordSolvedQuestion(unitId, origIdx) {
+    if (!unitId || unitId === 'daily-mission' || origIdx < 0) return;
+    if (!Array.isArray(this.progress.solvedByUnit[unitId])) {
+      this.progress.solvedByUnit[unitId] = [];
+    }
+    if (!this.progress.solvedByUnit[unitId].includes(origIdx)) {
+      this.progress.solvedByUnit[unitId].push(origIdx);
+      this._saveProgress();
+    }
+  }
+
   _recordCompletion({ unitId, stars, sticker }) {
     const prev = Number(this.progress.starsByUnit[unitId] || 0);
     if (stars > prev) {
@@ -356,16 +372,17 @@ class SchoolApp {
       (acc, s) => acc + s.units.filter((u) => (this.progress.starsByUnit[u.id] || 0) > 0).length,
       0
     );
+    const totalQuestions = getTotalQuestionCount();
+    const solvedQuestions = this._getTotalSolvedQuestions();
     const todayDone = this.progress.dailyCompletedDates.includes(this._todayKey());
 
     this.mainEl.innerHTML = `
-      <!-- Hero Daily Mission Card -->
       <section class="hero-card">
         <div class="hero-left">
-          <div class="hero-pill">🌱 2022 개정 교육과정 · 1학년 1학기 전 교과</div>
+          <div class="hero-pill">🌱 2022 개정 교육과정 · 1학년 1학기 전 교과 (${totalQuestions}문항 + 무한 수학 + 체험 놀이터)</div>
           <h1>안녕, 멋진 1학년! 오늘 어떤 공부를 해 볼까요?</h1>
           <p class="hero-desc">
-            국어, 수학, 통합교과(학교·사람들·우리나라·탐험)와 즐거운 생활까지 한곳에서 재미있게 배워요!
+            국어, 수학, 통합교과(학교·사람들·우리나라·탐험)와 즐거운 생활까지 1학기 내내 넉넉하게 배워요!
           </p>
           <div class="hero-actions">
             <button type="button" class="btn-hero-primary" id="btnStartDaily">
@@ -378,17 +395,16 @@ class SchoolApp {
         </div>
         <div class="hero-stats">
           <div class="stat-box">
-            <span class="stat-num">${doneUnits}/${totalUnits}</span>
-            <span class="stat-label">완료한 단원</span>
+            <span class="stat-num">${solvedQuestions}/${totalQuestions}</span>
+            <span class="stat-label">정복한 문제</span>
           </div>
           <div class="stat-box">
-            <span class="stat-num">⭐ ${this._getTotalStars()}</span>
-            <span class="stat-label">모은 별</span>
+            <span class="stat-num">${doneUnits}/${totalUnits}</span>
+            <span class="stat-label">완료한 단원</span>
           </div>
         </div>
       </section>
 
-      <!-- All Subjects Grid -->
       <section class="section-block">
         <div class="section-head">
           <h2>📚 1학년 1학기 교과서 전체 보기</h2>
@@ -400,6 +416,11 @@ class SchoolApp {
             const cleared = s.units.filter((u) => (this.progress.starsByUnit[u.id] || 0) > 0).length;
             const stars = s.units.reduce((acc, u) => acc + (this.progress.starsByUnit[u.id] || 0), 0);
             const maxStars = s.units.length * 3;
+            const qTotal = s.units.reduce((acc, u) => acc + (u.questions?.length || 0), 0);
+            const qSolved = s.units.reduce(
+              (acc, u) => acc + (this.progress.solvedByUnit[u.id]?.length || 0),
+              0
+            );
             return `
               <button type="button" class="subject-card" data-subject="${s.id}"
                 style="--card-accent:${s.color}; --card-soft:${s.softBg}; --card-border:${s.border};">
@@ -413,7 +434,7 @@ class SchoolApp {
                   ${s.tags.map((t) => `<span class="tag-chip">${escapeHtml(t)}</span>`).join('')}
                 </div>
                 <div class="subject-foot">
-                  <span>단원 ${cleared}/${s.units.length}</span>
+                  <span>단원 ${cleared}/${s.units.length}${qTotal > 0 ? ` · ${qSolved}/${qTotal}문항` : ''}</span>
                   <span>⭐ ${stars}/${maxStars}</span>
                 </div>
               </button>`;
@@ -462,18 +483,21 @@ class SchoolApp {
         ${subject.units
           .map((u, i) => {
             const stars = this.progress.starsByUnit[u.id] || 0;
+            const solvedCnt = this.progress.solvedByUnit[u.id]?.length || 0;
+            const totalCnt = u.questions?.length || 0;
+            const hasInf = typeof u.generateQuestions === 'function';
             const modeLabel =
               u.mode === 'quiz'
-                ? `퀴즈 ${u.questions.length}문제`
+                ? `정복 ${solvedCnt}/${totalCnt}문항${hasInf ? ' · ♾️무한연습' : ''}`
                 : u.mode === 'hangul-lab'
-                ? '글자 조합 놀이'
+                ? '낱말 미션 20개'
                 : u.mode === 'writing-board'
-                ? '따라 쓰기 칠판'
+                ? '따라 쓰기 54자'
                 : u.mode === 'coding-maze'
-                ? '코딩 퍼즐 5단계'
+                ? '코딩 퍼즐 10단계'
                 : u.mode === 'xylophone'
-                ? '실로폰 연주'
-                : '자유 그림판';
+                ? '동요 6곡 + 자유연주'
+                : '도안 4종 + 자유그림';
             return `
               <button type="button" class="unit-card" data-unit="${u.id}" style="--accent:${subject.color}">
                 <div class="unit-left">
@@ -550,6 +574,8 @@ class SchoolApp {
     const commonProps = {
       unit,
       color,
+      solvedIndices: this.progress.solvedByUnit[unit.id] || [],
+      onSolveQuestion: (uid, qIdx) => this._recordSolvedQuestion(uid, qIdx),
       onComplete: (result) => this._recordCompletion(result),
       onBack: goBack,
     };

@@ -1,11 +1,11 @@
 /**
- * 새싹학교 1-1 — 교과별 인터랙티브 학습 모듈
- * 1. 시각 퀴즈 엔진 (SVG 도형·수 블록·태극기·비교·음성 읽기)
- * 2. 국어 글자 조합 연구소 (자음+모음 합체 & 낱말 미션)
- * 3. 국어 한글 따라 쓰기 칠판 (Pointer Canvas)
- * 4. 탐험 언플러그드 코딩 길찾기 (5단계 퍼즐)
- * 5. 즐거운 생활 무지개 실로폰 & 1학년 동요 연주
- * 6. 즐거운 생활 새싹 도화지 (그림·도장·저장)
+ * 새싹학교 1-1 — 교과별 인터랙티브 학습 모듈 (검증·확장판)
+ * 1. 스마트 시각 퀴즈 엔진 (보기 자동 섞기, 미풀이 문항 우선 출제, 무한 연습 지원, 정확한 SVG)
+ * 2. 국어 글자 조합 연구소 (자음+모음 합체 & 20개 낱말 미션)
+ * 3. 국어 한글 따라 쓰기 칠판 (4개 탭 · 54개 글자/낱말)
+ * 4. 탐험 언플러그드 코딩 길찾기 (BFS 검증 완료 10단계)
+ * 5. 즐거운 생활 무지개 실로폰 (6곡 완곡 + 미리듣기)
+ * 6. 즐거운 생활 새싹 도화지 (밑그림 도안 4종 + 실행취소 + 도장 + 저장)
  */
 
 import { sound } from './sound.js';
@@ -16,6 +16,32 @@ function escapeHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Returns a question clone with shuffled choices (unless q.keepOrder === true)
+ * so the correct answer is never predictably stuck at choice #1.
+ */
+function prepareQuestionChoices(q) {
+  if (q.keepOrder || !Array.isArray(q.choices) || q.choices.length < 2) {
+    return { ...q };
+  }
+  const indexed = q.choices.map((text, idx) => ({ text, isAns: idx === q.answer }));
+  const shuffled = shuffleArray(indexed);
+  return {
+    ...q,
+    choices: shuffled.map((x) => x.text),
+    answer: shuffled.findIndex((x) => x.isAns),
+  };
 }
 
 /* ============================================================================
@@ -49,23 +75,25 @@ function renderVisual(v) {
       return `<div class="viz-box">${items}</div>`;
     }
 
-    case 'ordinal-row':
+    case 'ordinal-row': {
+      const fromRight = v.from === 'right';
       return `
         <div class="viz-box">
-          <div class="ordinal-dir">⬅️ 왼쪽부터 차례대로!</div>
+          <div class="ordinal-dir">${fromRight ? '오른쪽부터 차례대로 세어 보세요! ➡️' : '⬅️ 왼쪽부터 차례대로 세어 보세요!'}</div>
           <div class="ordinal-row">
             ${v.items
               .map(
                 (em, i) => `
               <div class="ordinal-cell ${i === v.targetIndex ? 'is-target' : ''}">
                 <span class="ordinal-emoji">${em}</span>
-                <span class="ordinal-num">${i + 1}</span>
+                ${i === v.targetIndex ? '<span class="ordinal-pin">👇</span>' : ''}
               </div>`
               )
               .join('')}
           </div>
         </div>
       `;
+    }
 
     case 'shape-3d': {
       let svg = '';
@@ -107,7 +135,7 @@ function renderVisual(v) {
             <line x1="110" y1="36" x2="158" y2="102" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
             <circle cx="110" cy="34" r="26" fill="${v.total === '?' ? '#fef08a' : '#dbeafe'}" stroke="#3b82f6" stroke-width="3.5"/>
             <text x="110" y="43" text-anchor="middle" font-size="24" font-weight="800" fill="#1e3a8a">${escapeHtml(v.total)}</text>
-            <circle cx="62" cy="104" r="24" fill="#dcfce7" stroke="#10b981" stroke-width="3.5"/>
+            <circle cx="62" cy="104" r="24" fill="${v.left === '?' ? '#fef08a' : '#dcfce7'}" stroke="#10b981" stroke-width="3.5"/>
             <text x="62" y="112" text-anchor="middle" font-size="22" font-weight="800" fill="#065f46">${escapeHtml(v.left)}</text>
             <circle cx="158" cy="104" r="24" fill="${v.right === '?' ? '#fef08a' : '#fee2e2'}" stroke="#f59e0b" stroke-width="3.5"/>
             <text x="158" y="112" text-anchor="middle" font-size="22" font-weight="800" fill="#92400e">${escapeHtml(v.right)}</text>
@@ -118,7 +146,7 @@ function renderVisual(v) {
     case 'math-add':
       return `
         <div class="viz-box math-op-box">
-          <div class="math-group">${Array.from({ length: v.a }, () => `<span>${v.emoji}</span>`).join('')}</div>
+          <div class="math-group">${v.a === 0 ? '<span class="zero-tag">0</span>' : Array.from({ length: v.a }, () => `<span>${v.emoji}</span>`).join('')}</div>
           <div class="math-symbol">+</div>
           <div class="math-group">${v.b === 0 ? '<span class="zero-tag">0</span>' : Array.from({ length: v.b }, () => `<span>${v.emoji}</span>`).join('')}</div>
         </div>
@@ -164,8 +192,8 @@ function renderVisual(v) {
             <polygon points="140,86 118,122 162,122" fill="#94a3b8"/>
             <g transform="rotate(${tilt} 140 86)">
               <rect x="26" y="80" width="228" height="12" rx="6" fill="#f59e0b"/>
-              <text x="64" y="68" text-anchor="middle" font-size="16" font-weight="800" fill="#1e293b">${escapeHtml(leftText)}</text>
-              <text x="216" y="68" text-anchor="middle" font-size="16" font-weight="800" fill="#1e293b">${escapeHtml(rightText)}</text>
+              <text x="64" y="68" text-anchor="middle" font-size="15" font-weight="800" fill="#1e293b">${escapeHtml(leftText)}</text>
+              <text x="216" y="68" text-anchor="middle" font-size="15" font-weight="800" fill="#1e293b">${escapeHtml(rightText)}</text>
             </g>
           </svg>
         </div>
@@ -175,28 +203,40 @@ function renderVisual(v) {
     case 'compare-area':
       return `
         <div class="viz-box area-viz">
-          <div class="area-big">
+          <div class="area-big" style="background:${v.bigBg || '#bfdbfe'}; border-color:${v.bigBorder || '#2563eb'};">
             <span>${escapeHtml(v.aLabel)}</span>
-            <div class="area-small">${escapeHtml(v.bLabel)}</div>
+            <div class="area-small" style="background:${v.smallBg || '#fde68a'}; border-color:${v.smallBorder || '#d97706'};">${escapeHtml(v.bLabel)}</div>
           </div>
         </div>
       `;
 
-    case 'compare-volume':
+    case 'compare-volume': {
+      const swap = v.bigSide === 'right';
+      const left = swap
+        ? { emoji: v.bEmoji, label: v.bLabel, cls: 'vol-small' }
+        : { emoji: v.aEmoji, label: v.aLabel, cls: 'vol-big' };
+      const right = swap
+        ? { emoji: v.aEmoji, label: v.aLabel, cls: 'vol-big' }
+        : { emoji: v.bEmoji, label: v.bLabel, cls: 'vol-small' };
       return `
         <div class="viz-box vol-viz">
-          <div class="vol-item vol-big"><span>${v.aEmoji}</span><small>${escapeHtml(v.aLabel)}</small></div>
+          <div class="vol-item ${left.cls}"><span>${left.emoji}</span><small>${escapeHtml(left.label)}</small></div>
           <div class="vol-vs">VS</div>
-          <div class="vol-item vol-small"><span>${v.bEmoji}</span><small>${escapeHtml(v.bLabel)}</small></div>
+          <div class="vol-item ${right.cls}"><span>${right.emoji}</span><small>${escapeHtml(right.label)}</small></div>
         </div>
       `;
+    }
 
     case 'base10':
       return `
         <div class="viz-box base10-box">
           <div class="base10-section">
             <div class="base10-rods">
-              ${Array.from({ length: v.tens }, () => `<div class="ten-rod" title="10개 묶음"><span>10</span></div>`).join('')}
+              ${
+                v.tens === 0
+                  ? '<span class="zero-tag">10묶음 없음</span>'
+                  : Array.from({ length: v.tens }, () => `<div class="ten-rod" title="10개 묶음"><span>10</span></div>`).join('')
+              }
             </div>
             <div class="viz-caption">10개씩 묶음 ${v.tens}개</div>
           </div>
@@ -216,36 +256,36 @@ function renderVisual(v) {
     case 'taegeukgi':
       return `
         <div class="viz-box">
-          <svg viewBox="0 0 240 160" class="flag-svg" aria-label="태극기">
+          <svg viewBox="0 0 240 160" class="flag-svg" aria-label="대한민국 태극기">
             <rect x="2" y="2" width="236" height="156" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
-            <!-- Taegeuk -->
-            <g transform="translate(120,80) rotate(-33.7)">
+            <!-- Official Taegeuk: rotated +33.69 deg, top-red / bottom-blue, left-red bulge down, right-blue tuck up -->
+            <g transform="translate(120,80) rotate(33.69)">
               <circle r="36" fill="#0047a0"/>
-              <path d="M-36,0 A36,36 0 0,1 36,0 A18,18 0 0,1 0,0 A18,18 0 0,0 -36,0 Z" fill="#cd2e3a"/>
+              <path d="M-36,0 A36,36 0 0,1 36,0 A18,18 0 0,0 0,0 A18,18 0 0,1 -36,0 Z" fill="#cd2e3a"/>
             </g>
-            <!-- Geon (top-left, 3 solid) -->
-            <g transform="translate(54,40) rotate(-33.7)" fill="#111827">
+            <!-- 건 Geon (top-left, 3 solid, perpendicular to +33.69 diagonal = -56.31) -->
+            <g transform="translate(56,37) rotate(-56.31)" fill="#111827">
               <rect x="-18" y="-12" width="36" height="5" rx="1"/>
-              <rect x="-18" y="-3" width="36" height="5" rx="1"/>
-              <rect x="-18" y="6" width="36" height="5" rx="1"/>
+              <rect x="-18" y="-2.5" width="36" height="5" rx="1"/>
+              <rect x="-18" y="7" width="36" height="5" rx="1"/>
             </g>
-            <!-- Gon (bottom-right, 3 broken) -->
-            <g transform="translate(186,120) rotate(-33.7)" fill="#111827">
+            <!-- 곤 Gon (bottom-right, 3 broken) -->
+            <g transform="translate(184,123) rotate(-56.31)" fill="#111827">
               <rect x="-18" y="-12" width="16" height="5" rx="1"/><rect x="2" y="-12" width="16" height="5" rx="1"/>
-              <rect x="-18" y="-3" width="16" height="5" rx="1"/><rect x="2" y="-3" width="16" height="5" rx="1"/>
-              <rect x="-18" y="6" width="16" height="5" rx="1"/><rect x="2" y="6" width="16" height="5" rx="1"/>
+              <rect x="-18" y="-2.5" width="16" height="5" rx="1"/><rect x="2" y="-2.5" width="16" height="5" rx="1"/>
+              <rect x="-18" y="7" width="16" height="5" rx="1"/><rect x="2" y="7" width="16" height="5" rx="1"/>
             </g>
-            <!-- Gam (top-right, broken-solid-broken) -->
-            <g transform="translate(186,40) rotate(33.7)" fill="#111827">
+            <!-- 감 Gam (top-right, broken-solid-broken, perpendicular to -33.69 diagonal = +56.31) -->
+            <g transform="translate(184,37) rotate(56.31)" fill="#111827">
               <rect x="-18" y="-12" width="16" height="5" rx="1"/><rect x="2" y="-12" width="16" height="5" rx="1"/>
-              <rect x="-18" y="-3" width="36" height="5" rx="1"/>
-              <rect x="-18" y="6" width="16" height="5" rx="1"/><rect x="2" y="6" width="16" height="5" rx="1"/>
+              <rect x="-18" y="-2.5" width="36" height="5" rx="1"/>
+              <rect x="-18" y="7" width="16" height="5" rx="1"/><rect x="2" y="7" width="16" height="5" rx="1"/>
             </g>
-            <!-- Ri (bottom-left, solid-broken-solid) -->
-            <g transform="translate(54,120) rotate(33.7)" fill="#111827">
+            <!-- 리 Ri (bottom-left, solid-broken-solid) -->
+            <g transform="translate(56,123) rotate(56.31)" fill="#111827">
               <rect x="-18" y="-12" width="36" height="5" rx="1"/>
-              <rect x="-18" y="-3" width="16" height="5" rx="1"/><rect x="2" y="-3" width="16" height="5" rx="1"/>
-              <rect x="-18" y="6" width="36" height="5" rx="1"/>
+              <rect x="-18" y="-2.5" width="16" height="5" rx="1"/><rect x="2" y="-2.5" width="16" height="5" rx="1"/>
+              <rect x="-18" y="7" width="36" height="5" rx="1"/>
             </g>
           </svg>
         </div>
@@ -257,26 +297,81 @@ function renderVisual(v) {
 }
 
 /* ============================================================================
- * 1. Quiz Engine
+ * 1. Smart Visual Quiz Engine (Round Slicing + Mastery + Infinite Math Mode)
  * ========================================================================== */
-export function renderQuizActivity(container, { unit, color, onComplete, onBack }) {
-  const questions = unit.questions || [];
+const ROUND_SIZE = 8;
+
+export function renderQuizActivity(
+  container,
+  { unit, color, solvedIndices = [], onSolveQuestion, onComplete, onBack }
+) {
+  const bank = unit.questions || [];
+  const hasGenerator = typeof unit.generateQuestions === 'function';
+  let solvedSet = new Set(solvedIndices);
+  let sessionMode = 'curated'; // 'curated' | 'infinite'
+  let sessionQuestions = [];
   let idx = 0;
   let firstTryCorrect = 0;
   let hadWrongThisQ = false;
   let locked = false;
 
+  function pickCuratedRound() {
+    sessionMode = 'curated';
+    const tagged = bank.map((q, origIdx) => ({ ...q, _origIdx: origIdx }));
+    if (tagged.length <= ROUND_SIZE) {
+      sessionQuestions = shuffleArray(tagged).map(prepareQuestionChoices);
+    } else {
+      const unseen = shuffleArray(tagged.filter((q) => !solvedSet.has(q._origIdx)));
+      const seen = shuffleArray(tagged.filter((q) => solvedSet.has(q._origIdx)));
+      const chosen = [...unseen, ...seen].slice(0, ROUND_SIZE);
+      sessionQuestions = chosen.map(prepareQuestionChoices);
+    }
+    idx = 0;
+    firstTryCorrect = 0;
+  }
+
+  function pickInfiniteRound() {
+    sessionMode = 'infinite';
+    sessionQuestions = unit.generateQuestions(ROUND_SIZE).map((q) => prepareQuestionChoices({ ...q, _origIdx: -1 }));
+    idx = 0;
+    firstTryCorrect = 0;
+  }
+
   function renderQuestion() {
-    const q = questions[idx];
+    const q = sessionQuestions[idx];
     hadWrongThisQ = false;
     locked = false;
 
-    const pct = Math.round((idx / questions.length) * 100);
+    const pct = Math.round((idx / sessionQuestions.length) * 100);
+    const masteryBadge =
+      sessionMode === 'infinite'
+        ? `<span class="mini-pill is-inf">♾️ 무한 새 문제 연습</span>`
+        : bank.length > ROUND_SIZE
+        ? `<span class="mini-pill">단원 정복 ${solvedSet.size}/${bank.length}문제</span>`
+        : '';
+
     container.innerHTML = `
       <div class="activity-card" style="--accent:${color}">
+        ${
+          hasGenerator
+            ? `<div class="mode-switch-bar">
+                <button type="button" class="sample-btn ${sessionMode === 'curated' ? 'is-active' : ''}" id="btnModeCurated">
+                  📘 교과서 정선 문제 (${solvedSet.size}/${bank.length})
+                </button>
+                <button type="button" class="sample-btn ${sessionMode === 'infinite' ? 'is-active' : ''}" id="btnModeInfinite">
+                  ♾️ 무한 랜덤 연습
+                </button>
+              </div>`
+            : ''
+        }
+
         <div class="quiz-progress-wrap">
           <div class="quiz-progress-meta">
-            <span>${q.subjectBadge ? `<span class="mini-pill">${escapeHtml(q.subjectBadge)}</span> ` : ''}문제 <strong>${idx + 1}</strong> / ${questions.length}</span>
+            <span>
+              ${q.subjectBadge ? `<span class="mini-pill">${escapeHtml(q.subjectBadge)}</span> ` : ''}
+              ${masteryBadge}
+              문제 <strong>${idx + 1}</strong> / ${sessionQuestions.length}
+            </span>
             <button type="button" class="btn-speak" id="btnSpeakQ">🔊 소리 듣기</button>
           </div>
           <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
@@ -302,6 +397,19 @@ export function renderQuizActivity(container, { unit, color, onComplete, onBack 
       </div>
     `;
 
+    container.querySelector('#btnModeCurated')?.addEventListener('click', () => {
+      if (sessionMode === 'curated') return;
+      sound.playTap();
+      pickCuratedRound();
+      renderQuestion();
+    });
+
+    container.querySelector('#btnModeInfinite')?.addEventListener('click', () => {
+      sound.playTap();
+      pickInfiniteRound();
+      renderQuestion();
+    });
+
     const speakBtn = container.querySelector('#btnSpeakQ');
     speakBtn.addEventListener('click', () => {
       sound.playTap();
@@ -321,6 +429,10 @@ export function renderQuizActivity(container, { unit, color, onComplete, onBack 
         if (picked === q.answer) {
           locked = true;
           if (!hadWrongThisQ) firstTryCorrect += 1;
+          if (typeof q._origIdx === 'number' && q._origIdx >= 0) {
+            solvedSet.add(q._origIdx);
+            onSolveQuestion?.(unit.id, q._origIdx);
+          }
           btn.classList.add('is-correct');
           sound.playCorrect();
           sound.speak(`정답이에요! ${q.explain}`, { rate: 0.96 });
@@ -329,13 +441,13 @@ export function renderQuizActivity(container, { unit, color, onComplete, onBack 
           feedbackEl.innerHTML = `
             <div class="fb-text"><strong>🎉 참 잘했어요!</strong> ${escapeHtml(q.explain)}</div>
             <button type="button" class="btn-primary" id="btnNextQ">
-              ${idx + 1 < questions.length ? '다음 문제 ➡️' : '결과 보기 🏆'}
+              ${idx + 1 < sessionQuestions.length ? '다음 문제 ➡️' : '결과 보기 🏆'}
             </button>
           `;
           feedbackEl.querySelector('#btnNextQ').addEventListener('click', () => {
             sound.playTap();
             idx += 1;
-            if (idx < questions.length) {
+            if (idx < sessionQuestions.length) {
               renderQuestion();
             } else {
               renderSummary();
@@ -355,17 +467,26 @@ export function renderQuizActivity(container, { unit, color, onComplete, onBack 
   }
 
   function renderSummary() {
-    const ratio = questions.length > 0 ? firstTryCorrect / questions.length : 1;
+    const ratio = sessionQuestions.length > 0 ? firstTryCorrect / sessionQuestions.length : 1;
     const stars = ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : 1;
+    const remaining = Math.max(0, bank.length - solvedSet.size);
+
     sound.playFanfare();
-    sound.speak(`우와! ${unit.title}을 완료했어요! 별 ${stars}개를 받았어요!`);
+    sound.speak(`우와! ${unit.title} 세트를 완료했어요! 별 ${stars}개를 받았어요!`);
     onComplete({ unitId: unit.id, stars, sticker: unit.sticker });
 
     container.innerHTML = `
       <div class="activity-card summary-card" style="--accent:${color}">
         <div class="summary-stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
         <h3 class="summary-title">참 잘했어요! 학습 완료!</h3>
-        <p class="summary-sub">${escapeHtml(unit.title)} — 첫 시도 정답 ${firstTryCorrect} / ${questions.length}문제</p>
+        <p class="summary-sub">
+          ${escapeHtml(unit.title)} — 첫 시도 정답 ${firstTryCorrect} / ${sessionQuestions.length}문제
+          ${
+            sessionMode === 'curated' && bank.length > ROUND_SIZE
+              ? `<br/><strong>전체 문항 정복: ${solvedSet.size} / ${bank.length}문제</strong>${remaining > 0 ? ` (새 문제 ${remaining}개 남음!)` : ' 🎉 이 단원의 모든 문제를 정복했어요!'}`
+              : ''
+          }
+        </p>
         ${
           unit.sticker
             ? `<div class="sticker-earned">
@@ -378,16 +499,28 @@ export function renderQuizActivity(container, { unit, color, onComplete, onBack 
             : ''
         }
         <div class="summary-actions">
-          <button type="button" class="btn-secondary" id="btnRetryUnit">🔄 한 번 더 풀기</button>
-          <button type="button" class="btn-primary" id="btnDoneUnit">📚 목록으로 돌아가기</button>
+          <button type="button" class="btn-primary" id="btnMoreRound">
+            ${remaining > 0 ? `✨ 새 문제 ${Math.min(ROUND_SIZE, remaining)}개 더 풀기` : '🔄 새 라운드 도전하기'}
+          </button>
+          ${
+            hasGenerator
+              ? `<button type="button" class="btn-secondary" id="btnInfMore">♾️ 무한 랜덤 연습</button>`
+              : ''
+          }
+          <button type="button" class="btn-secondary" id="btnDoneUnit">📚 목록으로 돌아가기</button>
         </div>
       </div>
     `;
 
-    container.querySelector('#btnRetryUnit').addEventListener('click', () => {
+    container.querySelector('#btnMoreRound').addEventListener('click', () => {
       sound.playTap();
-      idx = 0;
-      firstTryCorrect = 0;
+      if (sessionMode === 'infinite') pickInfiniteRound();
+      else pickCuratedRound();
+      renderQuestion();
+    });
+    container.querySelector('#btnInfMore')?.addEventListener('click', () => {
+      sound.playTap();
+      pickInfiniteRound();
       renderQuestion();
     });
     container.querySelector('#btnDoneUnit').addEventListener('click', () => {
@@ -396,11 +529,12 @@ export function renderQuizActivity(container, { unit, color, onComplete, onBack 
     });
   }
 
+  pickCuratedRound();
   renderQuestion();
 }
 
 /* ============================================================================
- * 2. 국어 1-1: 글자를 만들어요 (자음 + 모음 조합 연구소 & 낱말 미션)
+ * 2. 국어 1-1: 글자를 만들어요 (자음 + 모음 조합 연구소 & 20개 낱말 미션)
  * ========================================================================== */
 const CHO_LIST = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 const CHO_UNICODE_IDX = [0, 2, 3, 5, 6, 7, 9, 11, 12, 14, 15, 16, 17, 18];
@@ -414,6 +548,20 @@ const WORD_MISSIONS = [
   { word: '사자', emoji: '🦁', hint: 'ㅅ+ㅏ, ㅈ+ㅏ' },
   { word: '오리', emoji: '🦆', hint: 'ㅇ+ㅗ, ㄹ+ㅣ' },
   { word: '하마', emoji: '🦛', hint: 'ㅎ+ㅏ, ㅁ+ㅏ' },
+  { word: '나비', emoji: '🦋', hint: 'ㄴ+ㅏ, ㅂ+ㅣ' },
+  { word: '포도', emoji: '🍇', hint: 'ㅍ+ㅗ, ㄷ+ㅗ' },
+  { word: '구두', emoji: '👞', hint: 'ㄱ+ㅜ, ㄷ+ㅜ' },
+  { word: '우유', emoji: '🥛', hint: 'ㅇ+ㅜ, ㅇ+ㅠ' },
+  { word: '기차', emoji: '🚂', hint: 'ㄱ+ㅣ, ㅊ+ㅏ' },
+  { word: '치마', emoji: '👗', hint: 'ㅊ+ㅣ, ㅁ+ㅏ' },
+  { word: '고기', emoji: '🍖', hint: 'ㄱ+ㅗ, ㄱ+ㅣ' },
+  { word: '두부', emoji: '⬜', hint: 'ㄷ+ㅜ, ㅂ+ㅜ' },
+  { word: '오이', emoji: '🥒', hint: 'ㅇ+ㅗ, ㅇ+ㅣ' },
+  { word: '바나나', emoji: '🍌', hint: 'ㅂ+ㅏ, ㄴ+ㅏ, ㄴ+ㅏ' },
+  { word: '고구마', emoji: '🍠', hint: 'ㄱ+ㅗ, ㄱ+ㅜ, ㅁ+ㅏ' },
+  { word: '도토리', emoji: '🌰', hint: 'ㄷ+ㅗ, ㅌ+ㅗ, ㄹ+ㅣ' },
+  { word: '어머니', emoji: '👩', hint: 'ㅇ+ㅓ, ㅁ+ㅓ, ㄴ+ㅣ' },
+  { word: '아버지', emoji: '👨', hint: 'ㅇ+ㅏ, ㅂ+ㅓ, ㅈ+ㅣ' },
 ];
 
 function combineHangul(choIdx, jungIdx) {
@@ -426,7 +574,8 @@ export function renderHangulLab(container, { unit, color, onComplete }) {
   let selJung = 0;
   let missionIdx = 0;
   let builtChars = [];
-  let completedCount = 0;
+  let completedSet = new Set();
+  let celebrating = false;
 
   function render() {
     const currentSyllable = combineHangul(selCho, selJung);
@@ -438,14 +587,17 @@ export function renderHangulLab(container, { unit, color, onComplete }) {
           <div class="lab-mission-info">
             <span class="lab-mission-emoji">${mission.emoji}</span>
             <div>
-              <div class="mini-pill">낱말 미션 ${missionIdx + 1} / ${WORD_MISSIONS.length}</div>
+              <div class="mini-pill">낱말 미션 ${missionIdx + 1} / ${WORD_MISSIONS.length} (완료 ${completedSet.size}개)</div>
               <div class="lab-mission-target">
                 목표 낱말: <strong>${mission.word}</strong>
                 <span class="lab-built">(${builtChars.join('') || '글자를 만들어 넣어 봐요'})</span>
               </div>
             </div>
           </div>
-          <button type="button" class="btn-speak" id="btnSpeakMission">🔊 ${mission.word} 듣기</button>
+          <div class="board-btns">
+            <button type="button" class="btn-speak" id="btnSpeakMission">🔊 ${mission.word}</button>
+            <button type="button" class="btn-secondary" id="btnNextWord">다른 낱말 ➡️</button>
+          </div>
         </div>
 
         <div class="hangul-stage">
@@ -460,7 +612,7 @@ export function renderHangulLab(container, { unit, color, onComplete }) {
           </div>
           <div class="hangul-stage-actions">
             <button type="button" class="btn-secondary" id="btnSaySyllable">🔊 "${currentSyllable}" 소리 듣기</button>
-            <button type="button" class="btn-primary" id="btnPutSyllable">✨ "${currentSyllable}" 글자 넣기</button>
+            <button type="button" class="btn-primary" id="btnPutSyllable" ${celebrating ? 'disabled' : ''}>✨ "${currentSyllable}" 글자 넣기</button>
           </div>
         </div>
 
@@ -484,8 +636,8 @@ export function renderHangulLab(container, { unit, color, onComplete }) {
           </div>
         </div>
 
-        <div class="feedback-box ${completedCount > 0 ? 'is-good' : 'hidden'}" id="labFeedback">
-          ${completedCount > 0 ? `🎉 지금까지 ${completedCount}개의 낱말을 완성했어요!` : ''}
+        <div class="feedback-box ${completedSet.size > 0 ? 'is-good' : 'hidden'}" id="labFeedback">
+          ${completedSet.size > 0 ? `🎉 지금까지 ${completedSet.size} / ${WORD_MISSIONS.length}개의 낱말을 완성했어요!` : ''}
         </div>
       </div>
     `;
@@ -493,6 +645,14 @@ export function renderHangulLab(container, { unit, color, onComplete }) {
     container.querySelector('#btnSpeakMission').addEventListener('click', () => {
       sound.playTap();
       sound.speak(mission.word, { force: true });
+    });
+
+    container.querySelector('#btnNextWord').addEventListener('click', () => {
+      if (celebrating) return;
+      sound.playTap();
+      missionIdx = (missionIdx + 1) % WORD_MISSIONS.length;
+      builtChars = [];
+      render();
     });
 
     const playCurrent = () => {
@@ -504,6 +664,7 @@ export function renderHangulLab(container, { unit, color, onComplete }) {
 
     container.querySelectorAll('[data-cho]').forEach((b) =>
       b.addEventListener('click', () => {
+        if (celebrating) return;
         selCho = Number(b.dataset.cho);
         const s = combineHangul(selCho, selJung);
         sound.playTap();
@@ -514,6 +675,7 @@ export function renderHangulLab(container, { unit, color, onComplete }) {
 
     container.querySelectorAll('[data-jung]').forEach((b) =>
       b.addEventListener('click', () => {
+        if (celebrating) return;
         selJung = Number(b.dataset.jung);
         const s = combineHangul(selCho, selJung);
         sound.playTap();
@@ -523,23 +685,25 @@ export function renderHangulLab(container, { unit, color, onComplete }) {
     );
 
     container.querySelector('#btnPutSyllable').addEventListener('click', () => {
+      if (celebrating) return;
       const targetChar = mission.word[builtChars.length];
       if (currentSyllable === targetChar) {
         builtChars.push(currentSyllable);
         sound.playCorrect();
         if (builtChars.length === mission.word.length) {
-          completedCount += 1;
+          celebrating = true;
+          completedSet.add(mission.word);
           sound.playFanfare();
           sound.speak(`와! ${mission.word}를 완성했어요!`, { force: true });
-          if (completedCount >= 3) {
-            onComplete({ unitId: unit.id, stars: 3, sticker: unit.sticker });
-          }
+          const stars = completedSet.size >= 5 ? 3 : completedSet.size >= 2 ? 2 : 1;
+          onComplete({ unitId: unit.id, stars, sticker: unit.sticker });
+          render();
           setTimeout(() => {
+            celebrating = false;
             missionIdx = (missionIdx + 1) % WORD_MISSIONS.length;
             builtChars = [];
-            render();
+            if (container.isConnected) render();
           }, 950);
-          render();
         } else {
           sound.speak(`${currentSyllable}! 다음 글자도 만들어 볼까요?`, { force: true });
           render();
@@ -558,207 +722,202 @@ export function renderHangulLab(container, { unit, color, onComplete }) {
 }
 
 /* ============================================================================
- * 3. 국어 1-1: 한글 따라 쓰기 칠판 (Pointer Canvas)
+ * 3. 국어 1-1: 한글 따라 쓰기 칠판 (4개 분류 · 54개 글자/낱말)
  * ========================================================================== */
-const WRITE_SAMPLES = ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅅ', '가', '나', '나무', '바다', '학교'];
+const WRITE_TABS = [
+  { id: 'vowels', label: '모음자 (10)', items: ['ㅏ', 'ㅑ', 'ㅓ', 'ㅕ', 'ㅗ', 'ㅛ', 'ㅜ', 'ㅠ', 'ㅡ', 'ㅣ'] },
+  { id: 'consonants', label: '자음자 (14)', items: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'] },
+  { id: 'syllables', label: '기초 글자 (14)', items: ['가', '나', '다', '라', '마', '바', '사', '아', '자', '차', '카', '타', '파', '하'] },
+  {
+    id: 'words',
+    label: '1학기 낱말 (16)',
+    items: ['나무', '바다', '사자', '오리', '모자', '우유', '학교', '친구', '가족', '달님', '별빛', '꽃잎', '한글', '태극기', '무궁화', '사랑'],
+  },
+];
 
 export function renderWritingBoard(container, { unit, color, onComplete }) {
-  let activeSample = WRITE_SAMPLES[0];
+  let activeTab = WRITE_TABS[0];
+  let activeSample = activeTab.items[0];
   let brushColor = '#1e293b';
   let practiced = new Set();
 
-  container.innerHTML = `
-    <div class="activity-card" style="--accent:${color}">
-      <div class="board-toolbar">
-        <div class="sample-strip" id="writeSamples">
-          ${WRITE_SAMPLES.map(
-            (s, i) => `<button type="button" class="sample-btn ${i === 0 ? 'is-active' : ''}" data-sample="${s}">${s}</button>`
+  function mountUI() {
+    container.innerHTML = `
+      <div class="activity-card" style="--accent:${color}">
+        <div class="sample-strip" id="writeTabStrip">
+          ${WRITE_TABS.map(
+            (t) => `<button type="button" class="sample-btn ${t.id === activeTab.id ? 'is-active' : ''}" data-wtab="${t.id}">${t.label}</button>`
           ).join('')}
         </div>
-      </div>
 
-      <div class="writing-canvas-wrap">
-        <canvas id="writeCanvas" width="600" height="360"></canvas>
-      </div>
-
-      <div class="board-controls">
-        <div class="color-dots">
-          ${['#1e293b', '#ef4444', '#2563eb', '#10b981', '#9333ea']
+        <div class="sample-strip" id="writeSamples">
+          ${activeTab.items
             .map(
-              (c, i) =>
-                `<button type="button" class="color-dot ${i === 0 ? 'is-active' : ''}" data-color="${c}" style="background:${c}" aria-label="색상 선택"></button>`
+              (s) =>
+                `<button type="button" class="sample-btn ${s === activeSample ? 'is-active' : ''}" data-sample="${s}">${practiced.has(s) ? '⭐' : ''}${s}</button>`
             )
             .join('')}
         </div>
-        <div class="board-btns">
-          <button type="button" class="btn-secondary" id="btnSpeakWrite">🔊 소리 듣기</button>
-          <button type="button" class="btn-secondary" id="btnClearWrite">🧹 지우기</button>
-          <button type="button" class="btn-primary" id="btnFinishWrite">⭐ 다 썼어요!</button>
+
+        <div class="writing-canvas-wrap">
+          <canvas id="writeCanvas" width="600" height="340"></canvas>
+        </div>
+
+        <div class="board-controls">
+          <div class="color-dots">
+            ${['#1e293b', '#ef4444', '#2563eb', '#10b981', '#9333ea']
+              .map(
+                (c) =>
+                  `<button type="button" class="color-dot ${c === brushColor ? 'is-active' : ''}" data-color="${c}" style="background:${c}" aria-label="색상 선택"></button>`
+              )
+              .join('')}
+          </div>
+          <div class="board-btns">
+            <button type="button" class="btn-secondary" id="btnSpeakWrite">🔊 소리 듣기</button>
+            <button type="button" class="btn-secondary" id="btnClearWrite">🧹 지우기</button>
+            <button type="button" class="btn-primary" id="btnFinishWrite">⭐ 다 썼어요!</button>
+          </div>
+        </div>
+        <div class="feedback-box ${practiced.size > 0 ? 'is-good' : 'hidden'}" id="writeFeedback">
+          ${practiced.size > 0 ? `🎉 지금까지 ${practiced.size}개의 글자를 멋지게 연습했어요!` : ''}
         </div>
       </div>
-      <div class="feedback-box hidden" id="writeFeedback"></div>
-    </div>
-  `;
+    `;
 
-  const canvas = container.querySelector('#writeCanvas');
-  const ctx = canvas.getContext('2d');
-  let drawing = false;
-  let strokeDrawn = false;
+    const canvas = container.querySelector('#writeCanvas');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    let strokeDrawn = false;
 
-  function drawGuide() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    // Notebook grid lines
-    ctx.save();
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([8, 8]);
-    ctx.beginPath();
-    ctx.moveTo(0, canvas.height / 2);
-    ctx.lineTo(canvas.width, canvas.height / 2);
-    ctx.moveTo(canvas.width / 2, 0);
-    ctx.lineTo(canvas.width / 2, canvas.height);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    function drawGuide() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(0, canvas.height / 2);
+      ctx.lineTo(canvas.width, canvas.height / 2);
+      ctx.moveTo(canvas.width / 2, 0);
+      ctx.lineTo(canvas.width / 2, canvas.height);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-    // Faint letter guide
-    const fontSize = activeSample.length > 1 ? 180 : 240;
-    ctx.font = `800 ${fontSize}px "Nanum Gothic", "Malgun Gothic", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
-    ctx.fillText(activeSample, canvas.width / 2, canvas.height / 2 + 8);
-    ctx.restore();
-    strokeDrawn = false;
-  }
+      const fontSize = activeSample.length >= 3 ? 135 : activeSample.length === 2 ? 175 : 230;
+      ctx.font = `800 ${fontSize}px "Nanum Gothic", "Malgun Gothic", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.fillText(activeSample, canvas.width / 2, canvas.height / 2 + 8);
+      ctx.restore();
+      strokeDrawn = false;
+    }
 
-  function getPos(e) {
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: ((e.clientX - rect.left) / rect.width) * canvas.width,
-      y: ((e.clientY - rect.top) / rect.height) * canvas.height,
-    };
-  }
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+      };
+    }
 
-  canvas.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    canvas.setPointerCapture(e.pointerId);
-    drawing = true;
-    strokeDrawn = true;
-    const p = getPos(e);
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 14;
-    ctx.strokeStyle = brushColor;
-  });
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      drawing = true;
+      strokeDrawn = true;
+      const p = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = brushColor;
+    });
 
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drawing) return;
-    const p = getPos(e);
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-  });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drawing) return;
+      const p = getPos(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
 
-  const endDraw = () => {
-    drawing = false;
-  };
-  canvas.addEventListener('pointerup', endDraw);
-  canvas.addEventListener('pointercancel', endDraw);
+    const endDraw = () => (drawing = false);
+    canvas.addEventListener('pointerup', endDraw);
+    canvas.addEventListener('pointercancel', endDraw);
 
-  container.querySelectorAll('.sample-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      container.querySelectorAll('.sample-btn').forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      activeSample = btn.dataset.sample;
+    container.querySelectorAll('[data-wtab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = WRITE_TABS.find((t) => t.id === btn.dataset.wtab) || WRITE_TABS[0];
+        activeSample = activeTab.items[0];
+        sound.playTap();
+        mountUI();
+      });
+    });
+
+    container.querySelectorAll('[data-sample]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeSample = btn.dataset.sample;
+        sound.playTap();
+        sound.speak(activeSample, { force: true });
+        mountUI();
+      });
+    });
+
+    container.querySelectorAll('[data-color]').forEach((dot) => {
+      dot.addEventListener('click', () => {
+        brushColor = dot.dataset.color;
+        container.querySelectorAll('[data-color]').forEach((d) => d.classList.remove('is-active'));
+        dot.classList.add('is-active');
+        sound.playTap();
+      });
+    });
+
+    container.querySelector('#btnSpeakWrite').addEventListener('click', () => {
       sound.playTap();
       sound.speak(activeSample, { force: true });
+    });
+
+    container.querySelector('#btnClearWrite').addEventListener('click', () => {
+      sound.playTap();
       drawGuide();
     });
-  });
 
-  container.querySelectorAll('.color-dot').forEach((dot) => {
-    dot.addEventListener('click', () => {
-      container.querySelectorAll('.color-dot').forEach((d) => d.classList.remove('is-active'));
-      dot.classList.add('is-active');
-      brushColor = dot.dataset.color;
-      sound.playTap();
+    container.querySelector('#btnFinishWrite').addEventListener('click', () => {
+      const fb = container.querySelector('#writeFeedback');
+      if (!strokeDrawn) {
+        sound.playWrong();
+        fb.className = 'feedback-box is-retry';
+        fb.textContent = '✏️ 먼저 칠판 위에 글자를 따라 써 보세요!';
+        return;
+      }
+      practiced.add(activeSample);
+      sound.playCorrect();
+      sound.speak(`${activeSample} 정말 또박또박 잘 썼어요!`, { force: true });
+      onComplete({ unitId: unit.id, stars: Math.min(3, practiced.size), sticker: unit.sticker });
+      mountUI();
     });
-  });
 
-  container.querySelector('#btnSpeakWrite').addEventListener('click', () => {
-    sound.playTap();
-    sound.speak(activeSample, { force: true });
-  });
-
-  container.querySelector('#btnClearWrite').addEventListener('click', () => {
-    sound.playTap();
     drawGuide();
-  });
+  }
 
-  container.querySelector('#btnFinishWrite').addEventListener('click', () => {
-    const fb = container.querySelector('#writeFeedback');
-    if (!strokeDrawn) {
-      sound.playWrong();
-      fb.className = 'feedback-box is-retry';
-      fb.textContent = '✏️ 먼저 칠판 위에 글자를 따라 써 보세요!';
-      return;
-    }
-    practiced.add(activeSample);
-    sound.playCorrect();
-    fb.className = 'feedback-box is-good';
-    fb.textContent = `🎉 "${activeSample}" 정말 또박또박 잘 썼어요! (${practiced.size}개 글자 연습 완료!)`;
-    sound.speak(`${activeSample} 정말 잘 썼어요!`, { force: true });
-    onComplete({ unitId: unit.id, stars: Math.min(3, practiced.size), sticker: unit.sticker });
-  });
-
-  drawGuide();
+  mountUI();
 }
 
 /* ============================================================================
- * 4. 탐험 1-1: 언플러그드 코딩 길찾기 (5단계 퍼즐)
+ * 4. 탐험 1-1: 언플러그드 코딩 길찾기 (BFS 최단경로 검증 완료 10단계)
  * ========================================================================== */
-const MAZE_LEVELS = [
-  {
-    name: '1단계 · 학교 가는 길',
-    size: 4,
-    start: [3, 0],
-    goal: [3, 3],
-    rocks: [[1, 1], [1, 2]],
-    goalEmoji: '🏫',
-  },
-  {
-    name: '2단계 · 돌멩이 피해 가기',
-    size: 4,
-    start: [3, 0],
-    goal: [0, 3],
-    rocks: [[2, 0], [2, 1], [1, 2]],
-    goalEmoji: '⭐',
-  },
-  {
-    name: '3단계 · 꽃밭 지나가기',
-    size: 4,
-    start: [0, 0],
-    goal: [3, 3],
-    rocks: [[0, 2], [1, 1], [2, 2], [3, 1]],
-    goalEmoji: '🌸',
-  },
-  {
-    name: '4단계 · 연못 돌아가기',
-    size: 5,
-    start: [4, 0],
-    goal: [0, 4],
-    rocks: [[3, 1], [2, 1], [2, 2], [1, 3], [3, 3]],
-    goalEmoji: '🏆',
-  },
-  {
-    name: '5단계 · 우주 보물 탐험',
-    size: 5,
-    start: [4, 2],
-    goal: [0, 2],
-    rocks: [[3, 2], [2, 1], [2, 2], [2, 3], [1, 1]],
-    goalEmoji: '🚀',
-  },
+export const MAZE_LEVELS = [
+  { name: '1단계 · 학교 가는 길', size: 4, start: [3, 0], goal: [3, 3], rocks: [[1, 1], [1, 2]], goalEmoji: '🏫' },
+  { name: '2단계 · 돌멩이 피해 가기', size: 4, start: [3, 0], goal: [0, 3], rocks: [[2, 0], [2, 1], [1, 2]], goalEmoji: '⭐' },
+  { name: '3단계 · 꽃밭 지나가기', size: 4, start: [0, 0], goal: [3, 3], rocks: [[0, 2], [1, 1], [2, 2], [3, 0]], goalEmoji: '🌸' },
+  { name: '4단계 · 도서관 찾아가기', size: 4, start: [0, 3], goal: [3, 0], rocks: [[0, 1], [1, 1], [2, 3], [3, 2]], goalEmoji: '📚' },
+  { name: '5단계 · 연못 돌아가기', size: 5, start: [4, 0], goal: [0, 4], rocks: [[3, 1], [2, 1], [2, 2], [1, 3], [3, 3]], goalEmoji: '🏆' },
+  { name: '6단계 · 숲속 다람쥐 길', size: 5, start: [0, 0], goal: [4, 4], rocks: [[0, 2], [1, 2], [2, 0], [3, 1], [3, 3], [2, 4]], goalEmoji: '🌰' },
+  { name: '7단계 · 급식실 가는 지름길', size: 5, start: [4, 4], goal: [0, 0], rocks: [[3, 4], [3, 2], [2, 2], [1, 2], [1, 0], [4, 1]], goalEmoji: '🍱' },
+  { name: '8단계 · 우주 보물 탐험', size: 5, start: [4, 2], goal: [0, 2], rocks: [[3, 2], [2, 1], [2, 2], [2, 3], [1, 1], [1, 4]], goalEmoji: '🚀' },
+  { name: '9단계 · 무지개 다리 건너기', size: 5, start: [2, 0], goal: [2, 4], rocks: [[1, 1], [2, 1], [3, 1], [0, 3], [1, 3], [2, 3], [4, 2]], goalEmoji: '🌈' },
+  { name: '10단계 · 새싹 탐험대 대모험', size: 5, start: [4, 0], goal: [0, 4], rocks: [[3, 0], [3, 1], [1, 1], [1, 2], [1, 3], [2, 3], [4, 3], [3, 4]], goalEmoji: '👑' },
 ];
 
 const DIRS = {
@@ -831,7 +990,7 @@ export function renderCodingMaze(container, { unit, color, onComplete }) {
         </div>
 
         <div class="queue-box">
-          <div class="queue-label">명령 카드 (${queue.length}개):</div>
+          <div class="queue-label">명령 카드 (${queue.length} / 20개):</div>
           <div class="queue-list">
             ${
               queue.length === 0
@@ -857,9 +1016,21 @@ export function renderCodingMaze(container, { unit, color, onComplete }) {
           </div>
         </div>
 
-        <div class="feedback-box ${statusMsg ? statusType : 'hidden'}">${escapeHtml(statusMsg)}</div>
+        <div class="feedback-box ${statusMsg ? statusType : 'hidden'}">
+          <span>${escapeHtml(statusMsg)}</span>
+          ${
+            statusType === 'is-good' && !running && lvlIdx + 1 < MAZE_LEVELS.length
+              ? `<button type="button" class="btn-primary" id="btnMazeNextLvl">다음 ${lvlIdx + 2}단계 ➡️</button>`
+              : ''
+          }
+        </div>
       </div>
     `;
+
+    container.querySelector('#btnMazeNextLvl')?.addEventListener('click', () => {
+      sound.playTap();
+      loadLevel(lvlIdx + 1);
+    });
 
     container.querySelectorAll('[data-lvl]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -871,7 +1042,7 @@ export function renderCodingMaze(container, { unit, color, onComplete }) {
 
     container.querySelectorAll('[data-dir]').forEach((b) =>
       b.addEventListener('click', () => {
-        if (running || queue.length >= 16) return;
+        if (running || queue.length >= 20) return;
         sound.playTap();
         queue.push(b.dataset.dir);
         render();
@@ -903,7 +1074,8 @@ export function renderCodingMaze(container, { unit, color, onComplete }) {
       render('🤖 출발합니다!', 'is-good');
 
       for (let step = 0; step < queue.length; step++) {
-        await new Promise((r) => setTimeout(r, 340));
+        await new Promise((r) => setTimeout(r, 300));
+        if (!container.isConnected) return;
         const d = DIRS[queue[step]];
         const nr = botPos[0] + d.dr;
         const nc = botPos[1] + d.dc;
@@ -917,17 +1089,17 @@ export function renderCodingMaze(container, { unit, color, onComplete }) {
         }
 
         botPos = [nr, nc];
-        sound.playTone(440 + step * 35, 0.1, 'triangle', 0.15);
+        sound.playTone(440 + step * 30, 0.09, 'triangle', 0.14);
         render('🤖 씩씩하게 이동 중...', 'is-good');
 
         if (botPos[0] === lv.goal[0] && botPos[1] === lv.goal[1]) {
           running = false;
           clearedLevels.add(lvlIdx);
           sound.playFanfare();
-          const stars = clearedLevels.size >= 3 ? 3 : clearedLevels.size >= 2 ? 2 : 1;
+          const stars = clearedLevels.size >= 5 ? 3 : clearedLevels.size >= 2 ? 2 : 1;
           onComplete({ unitId: unit.id, stars, sticker: unit.sticker });
           const nextHint =
-            lvlIdx + 1 < MAZE_LEVELS.length ? ' 다음 단계에도 도전해 봐요!' : ' 모든 탐험 단계를 성공했어요!';
+            lvlIdx + 1 < MAZE_LEVELS.length ? ' 다음 단계에도 도전해 봐요!' : ' 모든 10단계 탐험을 정복했어요!';
           render(`🎉 성공! 목적지에 도착했어요!${nextHint}`, 'is-good');
           sound.speak('성공! 목적지에 멋지게 도착했어요!', { force: true });
           return;
@@ -944,7 +1116,7 @@ export function renderCodingMaze(container, { unit, color, onComplete }) {
 }
 
 /* ============================================================================
- * 5. 즐거운 생활: 무지개 실로폰 & 1학년 동요 연주
+ * 5. 즐거운 생활: 무지개 실로폰 & 1학년 동요 6곡 완곡 + 미리듣기
  * ========================================================================== */
 const XYLO_BARS = [
   { note: '도', freq: 523.25, color: '#ef4444', key: 'a', h: 100 },
@@ -957,29 +1129,45 @@ const XYLO_BARS = [
   { note: '도↑', freq: 1046.5, color: '#ec4899', key: 'k', h: 58 },
 ];
 
-const SONGS = [
+export const SONGS = [
   { id: 'free', name: '🎵 자유 연주', notes: [] },
   {
     id: 'schoolbell',
     name: '🔔 학교종이 땡땡땡',
-    notes: [4, 4, 5, 5, 4, 4, 2, 4, 4, 2, 2, 1], // 솔솔라라솔솔미 솔솔미미레
+    notes: [4, 4, 5, 5, 4, 4, 2, 4, 4, 2, 2, 1, 4, 4, 5, 5, 4, 4, 2, 4, 2, 1, 2, 0],
   },
   {
     id: 'butterfly',
     name: '🦋 나비야',
-    notes: [4, 2, 2, 3, 1, 1, 0, 1, 2, 3, 4, 4, 4], // 솔미미 파레레 도레미파솔솔솔
+    notes: [4, 2, 2, 3, 1, 1, 0, 1, 2, 3, 4, 4, 4, 4, 2, 2, 2, 3, 1, 1, 0, 2, 4, 4, 2],
   },
   {
     id: 'star',
     name: '⭐ 반짝반짝 작은 별',
-    notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0], // 도도솔솔라라솔 파파미미레레도
+    notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0, 4, 4, 3, 3, 2, 2, 1, 4, 4, 3, 3, 2, 2, 1],
+  },
+  {
+    id: 'airplane',
+    name: '✈️ 떴다 떴다 비행기',
+    notes: [2, 1, 0, 1, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 1, 0, 1, 2, 2, 2, 1, 1, 2, 1, 0],
+  },
+  {
+    id: 'bears',
+    name: '🐻 곰 세 마리',
+    notes: [0, 0, 0, 0, 0, 2, 4, 4, 2, 0, 4, 4, 2, 4, 4, 2, 0, 0, 0, 4, 4, 2, 0],
+  },
+  {
+    id: 'rabbit',
+    name: '🐇 산토끼',
+    notes: [4, 2, 2, 4, 2, 0, 1, 2, 1, 0, 2, 4, 7, 4, 7, 4, 7, 4, 2, 0],
   },
 ];
 
 export function renderXylophone(container, { unit, color, onComplete }) {
-  let activeSong = SONGS[1]; // Start with 학교종이 땡땡땡!
+  let activeSong = SONGS[1];
   let noteStep = 0;
   let songsFinished = 0;
+  let demoPlaying = false;
 
   function render() {
     const isGuided = activeSong.notes.length > 0;
@@ -996,7 +1184,14 @@ export function renderXylophone(container, { unit, color, onComplete }) {
 
         ${
           isGuided
-            ? `<div class="song-sheet">
+            ? `<div class="song-sheet-head">
+                <span class="mini-pill">진행: ${noteStep} / ${activeSong.notes.length}음</span>
+                <div class="board-btns">
+                  <button type="button" class="btn-speak" id="btnDemoSong" ${demoPlaying ? 'disabled' : ''}>${demoPlaying ? '🎵 연주 중...' : '▶ 미리 듣기'}</button>
+                  <button type="button" class="btn-secondary" id="btnRestartSong">🔄 처음부터</button>
+                </div>
+              </div>
+              <div class="song-sheet">
                 ${activeSong.notes
                   .map((nIdx, i) => {
                     const cls = i < noteStep ? 'is-done' : i === noteStep ? 'is-now' : '';
@@ -1004,7 +1199,7 @@ export function renderXylophone(container, { unit, color, onComplete }) {
                   })
                   .join('')}
               </div>`
-            : `<div class="viz-caption" style="text-align:center;margin:10px 0;">자유롭게 무지개 건반을 눌러 나만의 멜로디를 연주해 보세요!</div>`
+            : `<div class="viz-caption" style="text-align:center;margin:10px 0;">자유롭게 무지개 건반을 눌러 나만의 멜로디를 연주해 보세요! (키보드 A~K 지원)</div>`
         }
 
         <div class="xylo-stage">
@@ -1028,11 +1223,36 @@ export function renderXylophone(container, { unit, color, onComplete }) {
 
     container.querySelectorAll('[data-song]').forEach((b) => {
       b.addEventListener('click', () => {
+        demoPlaying = false;
         activeSong = SONGS.find((s) => s.id === b.dataset.song) || SONGS[0];
         noteStep = 0;
         sound.playTap();
         render();
       });
+    });
+
+    container.querySelector('#btnRestartSong')?.addEventListener('click', () => {
+      demoPlaying = false;
+      noteStep = 0;
+      sound.playTap();
+      render();
+    });
+
+    container.querySelector('#btnDemoSong')?.addEventListener('click', async () => {
+      if (demoPlaying || activeSong.notes.length === 0) return;
+      demoPlaying = true;
+      render();
+      const targetSong = activeSong;
+      for (const nIdx of targetSong.notes) {
+        if (!demoPlaying || !container.isConnected || activeSong !== targetSong) break;
+        sound.playXylophone(XYLO_BARS[nIdx].freq);
+        const btn = container.querySelector(`[data-bar="${nIdx}"]`);
+        btn?.classList.add('is-hit');
+        setTimeout(() => btn?.classList.remove('is-hit'), 180);
+        await new Promise((r) => setTimeout(r, 340));
+      }
+      demoPlaying = false;
+      if (container.isConnected) render();
     });
 
     container.querySelectorAll('[data-bar]').forEach((btn) => {
@@ -1051,7 +1271,7 @@ export function renderXylophone(container, { unit, color, onComplete }) {
       setTimeout(() => btnEl.classList.remove('is-hit'), 160);
     }
 
-    if (activeSong.notes.length > 0 && i === activeSong.notes[noteStep]) {
+    if (activeSong.notes.length > 0 && !demoPlaying && i === activeSong.notes[noteStep]) {
       noteStep += 1;
       if (noteStep >= activeSong.notes.length) {
         songsFinished += 1;
@@ -1060,7 +1280,7 @@ export function renderXylophone(container, { unit, color, onComplete }) {
           sound.playFanfare();
           sound.speak(`${activeSong.name} 연주를 멋지게 끝냈어요!`, { force: true });
           onComplete({ unitId: unit.id, stars: 3, sticker: unit.sticker });
-          render();
+          if (container.isConnected) render();
         }, 280);
       } else {
         render();
@@ -1085,19 +1305,33 @@ export function renderXylophone(container, { unit, color, onComplete }) {
 }
 
 /* ============================================================================
- * 6. 즐거운 생활: 새싹 도화지 (자유 그림판 & 도장 놀이)
+ * 6. 즐거운 생활: 새싹 도화지 (밑그림 도안 4종 + 실행취소 + 도장 + 저장)
  * ========================================================================== */
-const CRAYONS = ['#1e293b', '#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'];
-const STAMPS = ['🏫', '🌱', '🌸', '⭐', '🦋', '🌈', '☀️', '❤️'];
+const CRAYONS = ['#1e293b', '#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'];
+const STAMPS = ['🏫', '🌱', '🌸', '⭐', '🦋', '🌈', '☀️', '❤️', '🚀', '🐶'];
+const DRAW_TEMPLATES = [
+  { id: 'blank', label: '📄 자유 도화지' },
+  { id: 'school', label: '🏫 우리 학교' },
+  { id: 'spring', label: '🌸 봄 꽃동산' },
+  { id: 'rocket', label: '🚀 우주 탐험' },
+];
 
 export function renderDrawingPad(container, { unit, color, onComplete }) {
-  let mode = 'draw'; // 'draw' | 'stamp'
+  let mode = 'draw';
   let brushColor = '#ef4444';
   let brushSize = 10;
   let activeStamp = '⭐';
+  let activeTemplate = 'blank';
+  const history = [];
 
   container.innerHTML = `
     <div class="activity-card" style="--accent:${color}">
+      <div class="sample-strip" id="tplStrip">
+        ${DRAW_TEMPLATES.map(
+          (t) => `<button type="button" class="sample-btn ${t.id === activeTemplate ? 'is-active' : ''}" data-tpl="${t.id}">${t.label}</button>`
+        ).join('')}
+      </div>
+
       <div class="draw-tools-row">
         <div class="color-dots">
           ${CRAYONS.map(
@@ -1125,6 +1359,7 @@ export function renderDrawingPad(container, { unit, color, onComplete }) {
       </div>
 
       <div class="board-btns" style="justify-content:center; margin-top:12px;">
+        <button type="button" class="btn-secondary" id="btnUndoDraw">↩️ 되돌리기</button>
         <button type="button" class="btn-secondary" id="btnClearDraw">🧹 도화지 비우기</button>
         <button type="button" class="btn-secondary" id="btnSaveDraw">💾 그림 저장하기</button>
         <button type="button" class="btn-primary" id="btnDoneDraw">🎨 작품 완성! 스티커 받기</button>
@@ -1137,11 +1372,79 @@ export function renderDrawingPad(container, { unit, color, onComplete }) {
   const ctx = canvas.getContext('2d');
   let drawing = false;
 
-  function fillWhite() {
+  function saveSnapshot() {
+    if (history.length > 20) history.shift();
+    history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+  }
+
+  function drawTemplate(tplId) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([7, 6]);
+
+    if (tplId === 'school') {
+      // School roof & building outline
+      ctx.strokeRect(180, 180, 360, 180);
+      ctx.beginPath();
+      ctx.moveTo(155, 180);
+      ctx.lineTo(360, 85);
+      ctx.lineTo(565, 180);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.strokeRect(320, 275, 80, 85);
+      ctx.strokeRect(215, 215, 70, 55);
+      ctx.strokeRect(435, 215, 70, 55);
+      ctx.beginPath();
+      ctx.arc(360, 145, 20, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (tplId === 'spring') {
+      // Rolling hills + sun + flower outlines
+      ctx.beginPath();
+      ctx.arc(100, 90, 42, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 320);
+      ctx.quadraticCurveTo(180, 230, 380, 300);
+      ctx.quadraticCurveTo(560, 240, 720, 320);
+      ctx.stroke();
+      // Big flower center
+      ctx.beginPath();
+      ctx.arc(360, 210, 22, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let a = 0; a < 6; a++) {
+        const rad = (a * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.arc(360 + Math.cos(rad) * 38, 210 + Math.sin(rad) * 38, 18, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (tplId === 'rocket') {
+      // Rocket & planets outline
+      ctx.beginPath();
+      ctx.moveTo(360, 70);
+      ctx.quadraticCurveTo(420, 140, 415, 280);
+      ctx.lineTo(305, 280);
+      ctx.quadraticCurveTo(300, 140, 360, 70);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(360, 175, 26, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(140, 130, 42, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(580, 280, 34, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+    history.length = 0;
+    saveSnapshot();
   }
-  fillWhite();
+
+  drawTemplate('blank');
 
   function getPos(e) {
     const rect = canvas.getBoundingClientRect();
@@ -1153,6 +1456,7 @@ export function renderDrawingPad(container, { unit, color, onComplete }) {
 
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    saveSnapshot();
     const p = getPos(e);
     if (mode === 'stamp') {
       ctx.font = '46px serif';
@@ -1182,6 +1486,16 @@ export function renderDrawingPad(container, { unit, color, onComplete }) {
   const stop = () => (drawing = false);
   canvas.addEventListener('pointerup', stop);
   canvas.addEventListener('pointercancel', stop);
+
+  container.querySelectorAll('[data-tpl]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeTemplate = btn.dataset.tpl;
+      container.querySelectorAll('[data-tpl]').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      sound.playTap();
+      drawTemplate(activeTemplate);
+    });
+  });
 
   container.querySelectorAll('[data-crayon]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1215,9 +1529,17 @@ export function renderDrawingPad(container, { unit, color, onComplete }) {
     });
   });
 
+  container.querySelector('#btnUndoDraw').addEventListener('click', () => {
+    if (history.length > 0) {
+      sound.playTap();
+      const prev = history.pop();
+      ctx.putImageData(prev, 0, 0);
+    }
+  });
+
   container.querySelector('#btnClearDraw').addEventListener('click', () => {
     sound.playTap();
-    fillWhite();
+    drawTemplate(activeTemplate);
   });
 
   container.querySelector('#btnSaveDraw').addEventListener('click', () => {
