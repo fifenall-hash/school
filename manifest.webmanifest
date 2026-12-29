@@ -1,0 +1,57 @@
+{
+  "name": "새싹학교 1-1 — 초등 1학년 1학기 전 교과 학습",
+  "short_name": "새싹학교 1-1",
+  "description": "2022 개정 교육과정 초등학교 1학년 1학기 국어·수학·통합교과(학교·사람들·우리나라·탐험 / 바·슬·즐)를 모두 담은 인터랙티브 학습 PWA 앱.",
+  "lang": "ko-KR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#fffdf7",
+  "theme_color": "#38bdf8",
+  "categories": ["education", "kids", "books"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "국어 1-1",
+      "short_name": "국어",
+      "description": "한글 놀이·글자 만들기·낱말 학습",
+      "url": "./#subject-korean",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "수학 1-1",
+      "short_name": "수학",
+      "description": "9까지의 수·모양·덧셈뺄셈·비교·50까지의 수",
+      "url": "./#subject-math",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "오늘의 5분 미션",
+      "short_name": "오늘 미션",
+      "description": "전 교과 핵심 문제 5분 복습",
+      "url": "./#daily",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

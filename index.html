@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>새싹학교 1-1 — 초등학교 1학년 1학기 전 교과 학습 앱</title>
+  <meta name="description" content="2022 개정 교육과정 초등학교 1학년 1학기 국어·수학·통합교과(학교·사람들·우리나라·탐험 / 바른·슬기로운·즐거운 생활·안전)를 모두 다루는 인터랙티브 PWA 학습 앱" />
+  <meta name="theme-color" content="#38bdf8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="새싹학교 1-1" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <button type="button" class="brand-btn" id="btnHomeBrand" aria-label="홈으로 가기">
+        <img src="./icons/icon-192.png" alt="새싹학교 1-1 앱 아이콘" class="brand-icon" width="44" height="44" />
+        <div class="brand-text">
+          <span class="brand-title">새싹학교 1-1</span>
+          <span class="brand-sub">초등 1학년 1학기 전 교과</span>
+        </div>
+      </button>
+
+      <div class="top-actions">
+        <button type="button" class="pill-btn" id="btnStickersNav" title="칭찬 스티커 도감">
+          <span>⭐</span>
+          <strong id="totalStarsLabel">0</strong>
+        </button>
+
+        <button type="button" class="icon-btn" id="btnToggleRead" title="문제 자동 읽어주기 켜기/끄기" aria-pressed="true">
+          🗣️
+        </button>
+
+        <button type="button" class="icon-btn" id="btnToggleSfx" title="효과음 켜기/끄기" aria-pressed="true">
+          🔊
+        </button>
+
+        <button type="button" class="install-header-btn" id="btnHeaderInstall">
+          <span>📲</span>
+          <span id="headerInstallLabel">앱 설치</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Easy Install Promo Banner (hidden when already installed or dismissed) -->
+    <section class="install-banner hidden" id="installBanner" aria-label="앱 간편 설치 안내">
+      <div class="install-banner-left">
+        <img src="./icons/icon-192.png" alt="새싹학교 아이콘" class="banner-icon" width="48" height="48" />
+        <div>
+          <div class="banner-title">홈 화면에 <strong>새싹학교 1-1</strong> 앱 설치하기</div>
+          <div class="banner-desc" id="installBannerDesc">한 번 설치하면 앱처럼 빠르게 열고, 인터넷 없이도 공부할 수 있어요!</div>
+        </div>
+      </div>
+      <div class="install-banner-actions">
+        <button type="button" class="btn-install-now" id="btnBannerInstall">📲 간편 설치</button>
+        <button type="button" class="btn-dismiss" id="btnDismissBanner" aria-label="배너 닫기">✕</button>
+      </div>
+    </section>
+
+    <!-- Main Dynamic View -->
+    <main class="main-content" id="mainView"></main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <div>2022 개정 교육과정 · 초등학교 1학년 1학기 (국어 · 수학 · 통합교과 학교·사람들·우리나라·탐험 · 바·슬·즐)</div>
+      <div class="footer-links">
+        <button type="button" class="link-btn" id="btnFooterInstall">📲 앱 설치 방법 보기</button>
+        <span>·</span>
+        <button type="button" class="link-btn" id="btnResetProgress">🔄 학습 기록 초기화</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Easy Install Guide Modal (iOS / Android / Desktop) -->
+  <div class="modal-backdrop hidden" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-head-brand">
+          <img src="./icons/icon-192.png" alt="새싹학교 아이콘" width="52" height="52" class="modal-app-icon" />
+          <div>
+            <h2 id="installModalTitle">새싹학교 1-1 앱 간편 설치</h2>
+            <p class="modal-sub">휴대폰·태블릿·PC 홈 화면에 바로 추가할 수 있어요!</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close" id="btnCloseInstallModal" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="modal-body" id="installModalBody"></div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn-primary" id="btnModalNativeInstall" style="display:none;">📲 지금 바로 앱 설치하기</button>
+        <button type="button" class="btn-secondary" id="btnModalOk">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toastEl" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
